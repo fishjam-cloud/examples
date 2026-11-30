@@ -1,11 +1,12 @@
 import { useLivestreamViewer, useSandbox } from "@fishjam-cloud/react-client";
-import { AlertCircleIcon } from "lucide-react";
+import { AlertCircleIcon, MonitorPlay } from "lucide-react";
 import type { FC } from "react";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useFishjamId } from "@/lib/fishjamContext";
 
+import { CardIcon } from "./CardIcon";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import {
@@ -18,7 +19,7 @@ import {
 } from "./ui/card";
 import { Input } from "./ui/input";
 import { Label } from "./ui/label";
-import VideoPlayer from "./VideoPlayer";
+import { VideoFrame } from "./VideoFrame";
 
 type LivestreamViewerProps = {
   roomName: string;
@@ -54,12 +55,16 @@ const LivestreamViewer: FC<LivestreamViewerProps> = ({
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>Livestream Viewer</CardTitle>
-        <CardDescription>Watch the live stream</CardDescription>
+    <Card className="w-full border-0">
+      <CardHeader className="flex items-center gap-4">
+        <CardIcon icon={MonitorPlay} />
+        <div className="space-y-1.5">
+          <CardTitle>Livestream Viewer</CardTitle>
+          <CardDescription>Watch the live stream</CardDescription>
+        </div>
       </CardHeader>
-      <div className="flex flex-col justify-between h-full">
+      {/* The card's own gap does not reach inside this wrapper. */}
+      <div className="flex flex-1 flex-col justify-between gap-6">
         <CardContent className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="viewer-room-name">Room Name</Label>
@@ -86,12 +91,12 @@ const LivestreamViewer: FC<LivestreamViewerProps> = ({
             )}
           </div>
           <div className="space-y-2">
-            <Label>
-              {stream ? "Livestream" : "Livestream will appear here"}
-            </Label>
-            {stream && (
-              <VideoPlayer className="h-42 rounded-sm" stream={stream} />
-            )}
+            <Label>Livestream</Label>
+            <VideoFrame
+              stream={stream}
+              emptyIcon={MonitorPlay}
+              emptyText="The livestream will appear here"
+            />
           </div>
         </CardContent>
         <CardFooter>

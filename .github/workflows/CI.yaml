@@ -6,6 +6,21 @@ on:
     branches: [main]
 
 jobs:
+  # Files copied from the Fishjam design system (fishjam-design-system.json) must stay as synced.
+  design-system:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v5
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Check the design system files
+        run: node scripts/fishjam-design-system-check.mjs
+
   deep-sea-stories:
     runs-on: ubuntu-latest
     defaults:

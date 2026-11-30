@@ -10,16 +10,20 @@ export const App = () => {
 
   return (
     <FishjamCtxProvider>
-      <div className="min-h-screen bg-gray-50 p-8">
-        <Header />
+      {/* Bands of the Fishjam site: cream behind the header, light blue behind
+          the cards, which drop their border on a tint. */}
+      <div className="min-h-screen bg-fishjam-blue-20">
+        <header className="bg-fishjam-yellow-20 px-4 pt-12 pb-10 sm:px-8">
+          <Header />
+        </header>
 
-        <div className="mx-auto max-w-7xl">
+        <main className="mx-auto max-w-7xl p-4 sm:p-8">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
             <LivestreamStreamer roomName={roomName} setRoomName={setRoomName} />
 
             <LivestreamViewer roomName={roomName} />
           </div>
-        </div>
+        </main>
       </div>
     </FishjamCtxProvider>
   );

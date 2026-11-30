@@ -1,0 +1,33 @@
+{
+  "version": "0.1.0",
+  "apps": [
+    {
+      "dir": "web-react/livestreaming",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "tailwind"
+          ]
+        }
+      ],
+      "components": {
+        "dir": "src/components/ui",
+        "items": [
+          "alert",
+          "button",
+          "card",
+          "input",
+          "label",
+          "select",
+          {
+            "name": "sonner",
+            "file": "toaster.tsx"
+          }
+        ]
+      }
+    }
+  ]
+}
