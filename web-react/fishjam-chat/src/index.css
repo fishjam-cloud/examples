@@ -1,8 +1,14 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+@import "tw-animate-css";
+/* The Fishjam design system: DM Sans, the tokens and the Tailwind theme under
+   shadcn's names (bg-primary, text-muted-foreground...). */
+@import "./fishjam.css";
+
 @layer base {
-  :root {
-    --radius: 0.5rem;
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
   }
 }

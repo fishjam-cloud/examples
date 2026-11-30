@@ -1,20 +1,27 @@
+// fishjam-design-system 0.1.0 · registry/ui/badge.tsx
+// Copied from the Fishjam design system by `pnpm sync`: change it there.
+// sha256:693ad7150d497d8e769e504aab871729d5d0265e23830b3baab850fc54d343da
+// Badge: a short label in a pill, told by its fill. Ink by default; "outline" is
+// the pill on the page's own surface, with a light edge instead of an ink line.
 import { cva, type VariantProps } from "class-variance-authority";
-import * as React from "react";
+import type { ComponentProps } from "react";
 
 import { cn } from "@/lib/utils";
 
 const badgeVariants = cva(
-  "inline-flex items-center rounded-md border border-stone-200 px-2.5 py-0.5 text-xs font-semibold transition-colors focus:outline-none focus:ring-2 focus:ring-stone-950 focus:ring-offset-2 dark:border-stone-800 dark:focus:ring-stone-300",
+  [
+    "inline-flex w-fit shrink-0 items-center justify-center gap-1.5",
+    "rounded-full border border-transparent px-2.5 py-0.5",
+    "text-xs font-semibold whitespace-nowrap",
+    "[&>svg]:pointer-events-none [&>svg]:shrink-0",
+  ],
   {
     variants: {
       variant: {
-        default:
-          "border-transparent bg-stone-900 text-stone-50 shadow hover:bg-stone-900/80 dark:bg-stone-50 dark:text-stone-900 dark:hover:bg-stone-50/80",
-        secondary:
-          "border-transparent bg-stone-100 text-stone-900 hover:bg-stone-100/80 dark:bg-stone-800 dark:text-stone-50 dark:hover:bg-stone-800/80",
-        destructive:
-          "border-transparent bg-red-500 text-stone-50 shadow hover:bg-red-500/80 dark:bg-red-900 dark:text-stone-50 dark:hover:bg-red-900/80",
-        outline: "text-stone-950 dark:text-stone-50",
+        default: "bg-primary text-primary-foreground",
+        secondary: "bg-secondary text-secondary-foreground",
+        destructive: "bg-destructive text-on-inverse",
+        outline: "border-input text-foreground",
       },
     },
     defaultVariants: {
@@ -23,11 +30,18 @@ const badgeVariants = cva(
   },
 );
 
-export type BadgeProps = React.HTMLAttributes<HTMLDivElement> &
-  VariantProps<typeof badgeVariants>;
-
-export function Badge({ className, variant, ...props }: BadgeProps) {
+function Badge({
+  className,
+  variant,
+  ...props
+}: ComponentProps<"span"> & VariantProps<typeof badgeVariants>) {
   return (
-    <div className={cn(badgeVariants({ variant }), className)} {...props} />
+    <span
+      data-slot="badge"
+      className={cn(badgeVariants({ variant }), className)}
+      {...props}
+    />
   );
 }
+
+export { Badge };

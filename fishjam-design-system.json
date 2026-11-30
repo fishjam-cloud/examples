@@ -28,6 +28,36 @@
           }
         ]
       }
+    },
+    {
+      "dir": "web-react/fishjam-chat",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "tailwind"
+          ]
+        }
+      ],
+      "components": {
+        "dir": "src/components/ui",
+        "items": [
+          "accordion",
+          "badge",
+          "button",
+          "card",
+          "input",
+          "label",
+          "select",
+          "sheet",
+          {
+            "name": "sonner",
+            "file": "toaster.tsx"
+          }
+        ]
+      }
     }
   ]
 }

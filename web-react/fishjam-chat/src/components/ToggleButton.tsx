@@ -1,16 +1,15 @@
 import type { LucideIcon } from "lucide-react";
-import type { FC } from "react";
+import type { ComponentProps, FC } from "react";
 
 import { cn } from "@/lib/utils";
 
-import { Button, type ButtonProps } from "./ui/button";
+import { Button } from "./ui/button";
 
 type Props = {
   isOn: boolean;
   Icon: LucideIcon;
   subject: string;
-} & ButtonProps &
-  React.RefAttributes<HTMLButtonElement>;
+} & ComponentProps<typeof Button>;
 
 export const ToggleButton: FC<Props> = ({ isOn, Icon, subject, ...props }) => {
   return (
@@ -20,7 +19,7 @@ export const ToggleButton: FC<Props> = ({ isOn, Icon, subject, ...props }) => {
       variant={isOn ? "default" : "outline"}
       className={cn("space-x-2", props.className)}
     >
-      <Icon size={20} />
+      <Icon />
 
       <span>
         {isOn ? "Disable" : "Enable"} {subject}

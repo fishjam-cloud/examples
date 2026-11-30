@@ -1,13 +1,13 @@
 import type { TrackMiddleware } from "@fishjam-cloud/react-client";
 import { useCamera } from "@fishjam-cloud/react-client";
 import { Stars } from "lucide-react";
-import type { FC, PropsWithChildren } from "react";
+import type { ComponentProps, FC, PropsWithChildren } from "react";
 import { createContext, useCallback, useContext } from "react";
 
 import { cn } from "@/lib/utils";
 
 import { BlurProcessor } from "../utils/blur/BlurProcessor";
-import { Button, type ButtonProps } from "./ui/button";
+import { Button } from "./ui/button";
 
 const BlurContext = createContext<{
   toggleBlur: () => Promise<void>;
@@ -42,9 +42,7 @@ export const BlurProvider: FC<PropsWithChildren> = ({ children }) => {
   );
 };
 
-export const BlurToggleButton: FC<
-  ButtonProps & React.RefAttributes<HTMLButtonElement>
-> = (props) => {
+export const BlurToggleButton: FC<ComponentProps<typeof Button>> = (props) => {
   const blurCtx = useContext(BlurContext);
 
   if (!blurCtx) throw Error("BlurToggle must be used within BlurProvider");
@@ -56,7 +54,7 @@ export const BlurToggleButton: FC<
       onClick={blurCtx.toggleBlur}
       className={cn("space-x-2", props.className)}
     >
-      <Stars size={20} strokeWidth={"1.5px"} />
+      <Stars />
       <span>{blurCtx.isBlurEnabled ? "Disable" : "Enable"} Blur</span>
     </Button>
   );
