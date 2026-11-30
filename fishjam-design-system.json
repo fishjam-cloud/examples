@@ -84,6 +84,76 @@
           "sonner"
         ]
       }
+    },
+    {
+      "dir": "web-react/audio-only",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "base",
+            "primitives"
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "web-react/minimal-react",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "base",
+            "primitives"
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "web-react/minimal-smelter",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "base",
+            "primitives"
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "web-react/text-chat",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "base",
+            "primitives"
+          ]
+        }
+      ]
+    },
+    {
+      "dir": "web-ts/minimal",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "base",
+            "primitives"
+          ]
+        }
+      ]
     }
   ]
 }

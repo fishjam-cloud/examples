@@ -15,11 +15,11 @@ export const RoomInfo = () => {
   };
 
   if (peerStatus === "error") {
-    return <p>Failed to join the room</p>;
+    return <p className="demo-note">Failed to join the room</p>;
   }
 
   if (peerStatus === "connecting") {
-    return <p>Connecting</p>;
+    return <p className="demo-note">Connecting</p>;
   }
 
   if (peerStatus === "idle") {
@@ -27,9 +27,11 @@ export const RoomInfo = () => {
   }
 
   return (
-    <div>
-      Connected to "{currentParams?.roomName}" as "{currentParams?.peerName}".
-      <button style={{ marginLeft: 12 }} onClick={onDisconnect}>
+    <div className="demo-row" style={{ alignItems: "center" }}>
+      <span>
+        Connected to "{currentParams?.roomName}" as "{currentParams?.peerName}".
+      </span>
+      <button className="fjx-btn fjx-btn--secondary" onClick={onDisconnect}>
         Disconnect
       </button>
     </div>

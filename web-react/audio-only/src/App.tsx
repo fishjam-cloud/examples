@@ -17,15 +17,52 @@ function App() {
   }, [initializeDevices]);
 
   return (
-    <main>
-      <h1 className="text-red-500">Audio only chat example</h1>
+    <div className="demo-page">
+      <header className="demo-header">
+        <h1>Audio only chat example</h1>
+        <p>
+          A voice room with Fishjam: pick a microphone, join a room and see who
+          is speaking.
+        </p>
+      </header>
 
-      <MicrophoneSettings />
+      <main className="demo-main">
+        <section className="demo-card">
+          <div className="demo-card-head">
+            <span className="demo-step">1</span>
+            <div>
+              <h2>Microphone</h2>
+              <p>Choose the input, and mute it at any time.</p>
+            </div>
+          </div>
+          <MicrophoneSettings />
+        </section>
 
-      <RoomInfo />
+        <section className="demo-card">
+          <div className="demo-card-head">
+            <span className="demo-step">2</span>
+            <div>
+              <h2>Room</h2>
+              <p>Join an audio-only room from the sandbox.</p>
+            </div>
+          </div>
+          <RoomInfo />
+        </section>
 
-      {peerStatus === "connected" && <PeerList />}
-    </main>
+        {peerStatus === "connected" && (
+          <section className="demo-card">
+            <div className="demo-card-head">
+              <span className="demo-step">3</span>
+              <div>
+                <h2>Participants</h2>
+                <p>Everyone else in the room.</p>
+              </div>
+            </div>
+            <PeerList />
+          </section>
+        )}
+      </main>
+    </div>
   );
 }
 

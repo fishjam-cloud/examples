@@ -1,3 +1,6 @@
+import "./fishjam.css";
+import "./demo.css";
+
 import { FishjamProvider } from "@fishjam-cloud/react-client";
 import React from "react";
 import ReactDOM from "react-dom/client";

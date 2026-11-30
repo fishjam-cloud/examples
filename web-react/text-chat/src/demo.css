@@ -1,0 +1,149 @@
+/* The frame of the small demos, in the look of the Fishjam site: a cream header
+   band, a light blue band below it, and white cards on it. It reads only the
+   design system's tokens from fishjam.css. */
+
+.demo-page {
+  display: flex;
+  min-height: 100vh;
+  flex-direction: column;
+  background: var(--colors-fishjam-blue-20);
+}
+
+.demo-header {
+  padding: 48px 16px 40px;
+  background: var(--colors-fishjam-yellow-20);
+  text-align: center;
+}
+
+.demo-header h1 {
+  margin: 0 0 8px;
+  font-size: var(--font-sizes-3xl);
+  font-weight: var(--font-weights-medium);
+  line-height: var(--line-heights-snug);
+}
+
+.demo-header p {
+  max-width: 560px;
+  margin: 0 auto;
+  color: var(--colors-text-soft);
+}
+
+.demo-main {
+  display: flex;
+  width: min(100% - 32px, 720px);
+  margin: 32px auto;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.demo-card {
+  display: flex;
+  padding: 24px;
+  flex-direction: column;
+  gap: 20px;
+  border-radius: var(--radii-2xl);
+  background: var(--colors-bg-surface);
+}
+
+/* The card's heading: a numbered tile, the title and a line under it. */
+.demo-card-head {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.demo-card-head h2 {
+  margin: 0;
+  font-size: var(--font-sizes-lg);
+  font-weight: var(--font-weights-semibold);
+  line-height: var(--line-heights-snug);
+}
+
+.demo-card-head p {
+  margin: 4px 0 0;
+  color: var(--colors-text-soft);
+  font-size: var(--font-sizes-sm);
+}
+
+.demo-step {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  flex: none;
+  place-items: center;
+  border-radius: var(--radii-xl);
+  background: var(--colors-fishjam-blue-30);
+  font-weight: var(--font-weights-semibold);
+}
+
+/* Something pinned to the right end of a heading, such as a status. */
+.demo-aside {
+  margin-left: auto;
+}
+
+.demo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+
+.demo-field {
+  display: flex;
+  min-width: 160px;
+  flex: 1;
+  flex-direction: column;
+  gap: 6px;
+  font-size: var(--font-sizes-sm);
+  font-weight: var(--font-weights-medium);
+}
+
+.demo-input {
+  height: 48px;
+  padding: 0 16px;
+  border: 1px solid var(--colors-border-emphasis);
+  border-radius: var(--radii-lg);
+  background: var(--colors-bg-surface);
+  color: var(--colors-text-default);
+  font-size: var(--font-sizes-md);
+  font-weight: var(--font-weights-regular);
+}
+
+.demo-note {
+  margin: 0;
+  color: var(--colors-text-soft);
+}
+
+.demo-list {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  flex-direction: column;
+  gap: 8px;
+  list-style: none;
+}
+
+.demo-list li {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  border-radius: var(--radii-lg);
+  background: var(--colors-fishjam-yellow-20);
+}
+
+.demo-videos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 12px;
+}
+
+.demo-videos video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radii-lg);
+  background: var(--colors-fishjam-grey-100);
+  object-fit: contain;
+}

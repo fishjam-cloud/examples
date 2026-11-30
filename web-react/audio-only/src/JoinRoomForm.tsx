@@ -34,7 +34,7 @@ export const JoinRoomForm: FC<JoinRoomFormProps> = ({ onJoinedRoom }) => {
 
   return (
     <form
-      style={{ display: "flex", gap: 12 }}
+      className="demo-row"
       onSubmit={(e) => {
         e.preventDefault();
         const formData = new FormData(e.target as HTMLFormElement);
@@ -44,19 +44,29 @@ export const JoinRoomForm: FC<JoinRoomFormProps> = ({ onJoinedRoom }) => {
         });
       }}
     >
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        <label>Room name</label>
+      <label className="demo-field">
+        Room name
+        <input
+          className="demo-input"
+          required
+          name="roomName"
+          placeholder="Room name"
+        />
+      </label>
 
-        <input required name="roomName" placeholder="Room name" />
-      </div>
+      <label className="demo-field">
+        Username
+        <input
+          className="demo-input"
+          required
+          name="peerName"
+          placeholder="Username"
+        />
+      </label>
 
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        <label>Username</label>
-
-        <input required name="peerName" placeholder="Username" />
-      </div>
-
-      <button type="submit">Join room</button>
+      <button className="fjx-btn fjx-btn--primary" type="submit">
+        Join room
+      </button>
     </form>
   );
 };

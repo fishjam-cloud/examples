@@ -1,3 +1,6 @@
+import "./fishjam.css";
+import "./demo.css";
+
 import { FishjamProvider } from "@fishjam-cloud/react-client";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";

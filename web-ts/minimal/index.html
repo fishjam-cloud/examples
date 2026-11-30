@@ -8,6 +8,83 @@
   </head>
 
   <body>
+    <div class="demo-page">
+      <header class="demo-header">
+        <h1>Minimal Fishjam client</h1>
+        <p>
+          Join a room with the plain TypeScript client, share your screen and
+          watch everyone else's.
+        </p>
+      </header>
+
+      <main class="demo-main">
+        <section class="demo-card">
+          <div class="demo-card-head">
+            <span class="demo-step">1</span>
+            <div>
+              <h2>Connect</h2>
+              <p>Paste a peer token to join its room.</p>
+            </div>
+            <span id="status" class="fjx-tag fjx-tag--sand demo-aside">
+              Status: idle
+            </span>
+          </div>
+
+          <form id="join-form" class="demo-row">
+            <input
+              id="peer-token"
+              class="demo-input"
+              style="flex: 1 1 240px"
+              placeholder="Peer token"
+              required
+            />
+            <button id="connect" class="fjx-btn fjx-btn--primary" type="submit">
+              Connect
+            </button>
+          </form>
+          <p
+            id="fishjam-url"
+            class="demo-note"
+            style="overflow-wrap: anywhere"
+          ></p>
+        </section>
+
+        <section class="demo-card">
+          <div class="demo-card-head">
+            <span class="demo-step">2</span>
+            <div>
+              <h2>Your screen</h2>
+              <p>Once you join, the page asks which screen to share.</p>
+            </div>
+          </div>
+
+          <!-- A plain wrapper, since demo.css gives the grid and the video a
+               display that would override hidden. -->
+          <div id="local-preview" hidden>
+            <div class="demo-videos" style="grid-template-columns: 1fr">
+              <video id="local-screen" muted autoplay playsinline></video>
+            </div>
+          </div>
+          <p id="local-note" class="demo-note">Nothing shared yet.</p>
+        </section>
+
+        <section class="demo-card">
+          <div class="demo-card-head">
+            <span class="demo-step">3</span>
+            <div>
+              <h2>Remote peers</h2>
+              <p>Video from everyone else in the room.</p>
+            </div>
+          </div>
+
+          <div id="remote-videos" class="demo-videos"></div>
+          <p id="remote-note" class="demo-note">
+            Nobody else is sending video yet.
+          </p>
+        </section>
+      </main>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
