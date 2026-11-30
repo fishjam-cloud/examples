@@ -3,7 +3,7 @@ import { Toaster } from "@/components/ui/sonner";
 
 const Layout: FC<PropsWithChildren> = (props) => {
   return (
-    <main className="flex h-[100dvh] w-screen bg-[#FCF6E7]">
+    <main className="flex h-dvh w-screen bg-fishjam-yellow-20">
       {props.children}
 
       <Toaster />

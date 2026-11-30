@@ -1,4 +1,4 @@
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 
 type Props = {
   className?: string;
@@ -18,14 +18,14 @@ export const BrandHeader = ({ className }: Props) => (
       >
         <img src="/fishjam-logo.svg" alt="Fishjam" className="h-12 w-auto" />
       </a>
-      <span className="text-3xl font-light text-stone-600 select-none">×</span>
+      <span className="text-3xl font-light text-soft select-none">×</span>
       <img
         src="/gemini-logo.svg"
         alt="Gemini"
         className="h-12 w-auto -translate-y-2"
       />
     </div>
-    <p className="max-w-md text-center text-sm text-stone-600">
+    <p className="max-w-md text-center text-sm text-soft">
       Live streaming with real-time AI translation — powered by Fishjam, Gemini,
       and Media over QUIC.
     </p>

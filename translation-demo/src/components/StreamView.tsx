@@ -5,7 +5,7 @@ import { BrandHeader } from "@/components/BrandHeader";
 import { StreamToolbar } from "@/components/StreamToolbar";
 import { Button } from "@/components/ui/button";
 import { useWakeLock } from "@/hooks/useWakeLock";
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 
 import type { MoqConnectionSignal, MoqStream } from "@/utils/types";
 import { useSignalValue } from "@/hooks/useSignalValue";
@@ -130,16 +130,17 @@ export const StreamView = ({
 
       <section
         id="moq-stream"
+        // The light blue band of the Fishjam site, with the player as a dark stage.
         className={cn(
-          "relative flex max-h-[calc(100%-96px-64px)] w-full justify-between flex-grow flex-nowrap px-8",
+          "relative flex max-h-[calc(100%-96px-64px)] w-full grow flex-nowrap justify-between bg-fishjam-blue-20 px-8 pt-8",
         )}
       >
-        {playOverlay}
-
         {/* Fixed-size player frame. The stream player fills the exact same box as the
             pre-connect placeholder, so the player size doesn't change on Play. */}
         <div className="flex w-full items-center justify-center">
-          <div className="aspect-video w-full max-w-5xl overflow-hidden rounded-lg">
+          <div className="relative aspect-video w-full max-w-5xl overflow-hidden rounded-2xl bg-fishjam-grey-100">
+            {playOverlay}
+
             {stream ? (
               <StreamPlayer
                 stream={stream}
@@ -154,24 +155,27 @@ export const StreamView = ({
                 audioLoading={!!pendingKey}
               />
             ) : unavailable ? (
-              <div className="flex h-full w-full flex-col items-center justify-center gap-4 bg-[#FCF6E7]/70 px-6 text-center backdrop-blur-sm">
+              <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-6 text-center text-on-inverse">
                 <div className="flex flex-col gap-1">
                   <p className="text-lg font-semibold">
                     This stream isn't available
                   </p>
-                  <p className="text-sm text-stone-500">
+                  <p className="text-sm text-fishjam-grey-40">
                     It may have ended or hasn't started yet.
                   </p>
                 </div>
-                <Button onClick={onStartOwn}>Start your own one!</Button>
+                <Button variant="secondary" onClick={onStartOwn}>
+                  Start your own one!
+                </Button>
               </div>
             ) : pending ? (
-              <div className="flex h-full w-full items-center justify-center bg-[#FCF6E7]/70 backdrop-blur-sm">
-                <Loader2 className="animate-spin text-stone-400" size={48} />
+              <div className="flex h-full w-full items-center justify-center">
+                <Loader2
+                  className="animate-spin text-fishjam-grey-40"
+                  size={48}
+                />
               </div>
-            ) : (
-              <div className="h-full w-full bg-stone-200" />
-            )}
+            ) : null}
           </div>
         </div>
       </section>
