@@ -1,3 +1,4 @@
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "vite";
 import checker from "vite-plugin-checker";
 // import mkcert from 'vite-plugin-mkcert'
@@ -12,6 +13,7 @@ export default defineConfig({
     port: 3005,
   },
   plugins: [
+    tailwindcss(),
     checker({
       typescript: true,
       eslint: {

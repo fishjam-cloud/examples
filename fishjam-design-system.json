@@ -181,6 +181,20 @@
           ]
         }
       ]
+    },
+    {
+      "dir": "web-ts/simple-app",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "tailwind",
+            "primitives@components"
+          ]
+        }
+      ]
     }
   ]
 }
