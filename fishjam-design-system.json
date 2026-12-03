@@ -154,6 +154,19 @@
           ]
         }
       ]
+    },
+    {
+      "dir": "moq-demo",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "tailwind"
+          ]
+        }
+      ]
     }
   ]
 }
