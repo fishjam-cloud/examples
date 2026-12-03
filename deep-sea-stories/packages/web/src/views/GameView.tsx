@@ -1,14 +1,18 @@
 import { usePeers } from '@fishjam-cloud/react-client';
 import type { FC } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import GameControlPanel from '@/components/GameControlPanel';
+import EventNotifier from '@/components/EventNotifier';
 import PeerGrid from '@/components/PeerGrid';
-import { PlayerCountIndicator } from '@/components/PlayerCountIndicator';
+import RoomTopBar from '@/components/RoomTopBar';
+import StorytellerPanel from '@/components/StorytellerPanel';
 
 export type GameViewProps = {
 	roomId: string;
 };
 
+// The game room fills the screen and does not scroll: the top bar, then the
+// Storyteller beside the Logbook (one above the other on a phone), then the
+// players. Below 32rem of height (a phone on its side) the page scrolls.
 const GameView: FC<GameViewProps> = ({ roomId }) => {
 	const { remotePeers, localPeer } = usePeers<{ name: string }>();
 	const agentAudioRef = useRef<HTMLAudioElement>(null);
@@ -40,26 +44,33 @@ const GameView: FC<GameViewProps> = ({ roomId }) => {
 	const playerCount = (localPeer ? 1 : 0) + displayedPeers.length;
 
 	return (
-		<div className="h-full w-full flex flex-col">
-			<GameControlPanel
-				roomId={roomId}
-				userName={userName}
-				agentStream={agentPeer?.tracks[0]?.stream}
-				volume={volume}
-				onVolumeChange={setVolume}
-			/>
+		<div
+			data-view="room"
+			className="flex h-dvh min-h-[32rem] w-full flex-col gap-2 py-2 md:gap-3 md:py-4"
+		>
+			<RoomTopBar roomId={roomId} playerCount={playerCount} />
 
-			<div className="relative flex-1 flex flex-col">
-				<div className="absolute right-2 top-2 md:right-6 md:top-6 z-10">
-					<PlayerCountIndicator count={playerCount} />
-				</div>
-
-				<PeerGrid
+			<div className="flex flex-none flex-col gap-2 md:min-h-0 md:flex-1 md:flex-row md:gap-3">
+				<StorytellerPanel
 					roomId={roomId}
-					localPeer={localPeer}
-					displayedPeers={displayedPeers}
+					userName={userName}
+					agentStream={agentPeer?.tracks[0]?.stream}
+					volume={volume}
+					onVolumeChange={setVolume}
+					className="md:w-64 lg:w-80"
+				/>
+				<EventNotifier
+					roomId={roomId}
+					className="h-[clamp(6rem,20dvh,9rem)] md:h-auto md:min-w-0 md:flex-1"
 				/>
 			</div>
+
+			<PeerGrid
+				roomId={roomId}
+				localPeer={localPeer}
+				displayedPeers={displayedPeers}
+				className="min-h-0 flex-1 md:h-[38dvh] md:flex-none lg:h-[clamp(12rem,36dvh,22rem)]"
+			/>
 
 			{/* biome-ignore lint/a11y/useMediaCaption: Peer audio feed from WebRTC doesn't have captions */}
 			<audio ref={agentAudioRef} autoPlay playsInline title={'Agent audio'} />

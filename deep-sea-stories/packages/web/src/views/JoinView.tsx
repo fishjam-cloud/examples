@@ -4,17 +4,19 @@ import {
 	useInitializeDevices,
 	useMicrophone,
 } from '@fishjam-cloud/react-client';
+import { TRPCClientError } from '@trpc/client';
 import { Camera, CircleX, Mic, User } from 'lucide-react';
 import type { FC } from 'react';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { DeepSeaLogo } from '@/components/DeepSeaLogo';
 import { DeviceSelect } from '@/components/DeviceSelect';
-import { PeerTile } from '@/components/PeerTile';
 import HeadphonesNotice from '@/components/HeadphonesNotice';
-import { Button } from '@/components/ui/button';
+import LureButton from '@/components/LureButton';
+import { PeerTile } from '@/components/PeerTile';
+import { toast } from '@/components/toast';
 import { Input } from '@/components/ui/input';
-import { toast } from '@/components/ui/sonner';
+import { Label } from '@/components/ui/label';
 import { useTRPCClient } from '@/contexts/trpc';
-import { TRPCClientError } from '@trpc/client';
 
 interface JoinViewProps {
 	roomId: string;
@@ -79,39 +81,57 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 		}
 	}, [trpcClient, roomId, joinRoom, name]);
 
+	// One pane: the camera preview beside the name, the devices and the way in.
+	// A form, so Enter in the name field also enters the room.
 	return (
-		<section className="space-y-4 py-8">
-			<h1 className="font-title w-full text-center text-4xl">
-				Deep Sea Stories
-			</h1>
+		<section className="flex min-h-dvh w-full flex-col items-center gap-6 py-6 md:gap-10 md:py-10">
+			<DeepSeaLogo className="text-glow text-4xl md:text-5xl" />
 
-			<section className="w-full md:pt-8 text-center flex flex-col gap-4">
-				<div className="text-2xl md:text-3xl font-display">
-					Finish a player setup
-				</div>
-				<div className="text-lg md:text-xl">
-					Enter your player’s name and test out your camera and microphone.
-				</div>
-			</section>
+			<form
+				className="panel my-auto grid w-full max-w-5xl gap-5 p-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:gap-8 md:p-6 lg:p-8"
+				onSubmit={(event) => {
+					event.preventDefault();
+					void handleEnterRoom();
+				}}
+			>
+				<PeerTile
+					name={name}
+					stream={cameraStream}
+					isSpeaking={false}
+					className="aspect-video self-center"
+				/>
 
-			<section className="flex-1 grid place-items-center">
-				<div className="max-w-xl h-full flex flex-col gap-4 items-center justify-between">
-					<Input
-						className="font-display"
-						autoFocus
-						onChange={(e) => setName(e.target.value)}
-						value={name}
-						placeholder="Enter your name"
-					/>
-					<PeerTile name={name} stream={cameraStream} isSpeaking={false} />
-					<div className="flex gap-4 md:flex-row flex-col">
+				<div className="flex flex-col gap-5">
+					<div className="space-y-2">
+						<p className="text-xs font-semibold tracking-[0.2em] text-lure uppercase">
+							Before you dive
+						</p>
+						<h2 className="font-display text-3xl">Finish a player setup</h2>
+						<p className="text-soft">
+							Enter your player’s name and test out your camera and microphone.
+						</p>
+					</div>
+
+					<div className="space-y-2">
+						<Label htmlFor="player-name">Your name</Label>
+						<Input
+							id="player-name"
+							autoFocus
+							autoComplete="nickname"
+							onChange={(e) => setName(e.target.value)}
+							value={name}
+							placeholder="Enter your name"
+						/>
+					</div>
+
+					<div className="flex flex-col gap-3">
 						<DeviceSelect
 							placeholder="Select camera"
 							devices={cameraDevices}
 							onSelectDevice={selectCamera}
 							defaultDevice={currentCamera}
 						>
-							<Camera size={24} className="flex-none" />
+							<Camera className="size-5 flex-none text-biolume" />
 						</DeviceSelect>
 
 						<DeviceSelect
@@ -120,18 +140,17 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 							onSelectDevice={selectMicrophone}
 							defaultDevice={currentMicrophone}
 						>
-							<Mic size={24} className="flex-none" />
+							<Mic className="size-5 flex-none text-biolume" />
 						</DeviceSelect>
 					</div>
-					<HeadphonesNotice />
-				</div>
-			</section>
 
-			<section className="w-full grid place-items-center">
-				<Button onClick={handleEnterRoom} size="large">
-					Enter the game room
-				</Button>
-			</section>
+					<HeadphonesNotice />
+
+					<LureButton type="submit" size="lg" className="mt-auto w-full">
+						Enter the game room
+					</LureButton>
+				</div>
+			</form>
 		</section>
 	);
 };

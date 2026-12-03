@@ -195,6 +195,29 @@
           ]
         }
       ]
+    },
+    {
+      "dir": "deep-sea-stories/packages/web",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "tailwind"
+          ]
+        }
+      ],
+      "components": {
+        "dir": "src/components/ui",
+        "items": [
+          "button",
+          "input",
+          "label",
+          "select",
+          "sonner"
+        ]
+      }
     }
   ]
 }

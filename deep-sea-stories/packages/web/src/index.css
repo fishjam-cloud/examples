@@ -2,66 +2,48 @@
 
 @import "tailwindcss";
 @import "tw-animate-css";
+/* The Fishjam design system: DM Sans, the tokens and the Tailwind theme under
+   shadcn's names (bg-primary, text-muted-foreground...). The game is dark:
+   <html class="dark"> picks the dark values. */
+@import "./fishjam.css";
 
 @source "inline:grid-cols-{1..4..1}";
 
-@custom-variant dark (&:is(.dark *));
+/* The game's own look, from Fishjam's palette: deep water, and one light in it,
+   the yellow lure of an anglerfish. The lure is every strong light on the page:
+   the main buttons, the voice of whoever is speaking, the Storyteller. */
+:root {
+	--lure: var(--colors-fishjam-yellow-60);
+	--lure-soft: var(--colors-fishjam-yellow-30);
+	--biolume: var(--colors-fishjam-blue-40);
+	--voice: var(--lure);
+	--water-surface: color-mix(
+		in srgb,
+		var(--colors-fishjam-blue-80) 60%,
+		var(--colors-fishjam-almost-black)
+	);
+	--water-mid: color-mix(
+		in srgb,
+		var(--colors-fishjam-blue-100) 30%,
+		var(--colors-fishjam-almost-black)
+	);
+	--water-deep: var(--colors-fishjam-almost-black);
+	--snow: color-mix(in srgb, var(--colors-fishjam-blue-30) 70%, transparent);
+	--glass-edge: color-mix(
+		in srgb,
+		var(--colors-fishjam-blue-30) 16%,
+		transparent
+	);
+}
 
-@theme {
-	--black: #221f1c;
-	--blacker: #090a0b;
-	--white: #f4f4f4;
-	--whiter: #ffffff;
-	--light-gray: #908f8d;
-	--dark-gray: #3e3d3c;
-
-	--font-sans: aktiv-grotesk, sans-serif;
+@theme inline {
 	--font-display: june-expt, sans-serif;
 	--font-title: june-curious, sans-serif;
-}
-
-:root {
-	--radius: 0.625rem;
-	--background: var(--black);
-	--foreground: var(--white);
-	--card: var(--black);
-	--card-foreground: var(--white);
-	--popover: var(--black);
-	--popover-foreground: var(--black);
-	--primary: var(--white);
-	--primary-foreground: var(--black);
-	--secondary: var(--whiter);
-	--secondary-foreground: var(--blacker);
-	--muted: var(--dark-gray);
-	--muted-foreground: var(--light-gray);
-	--accent: var(--dark-gray);
-	--accent-foreground: var(--light-gray);
-	--destructive: oklch(0.577 0.245 27.325);
-	--border: var(--dark-gray);
-	--input: var(--black);
-	--ring: oklch(0.704 0.04 256.788);
-	--chart-1: oklch(0.646 0.222 41.116);
-	--chart-2: oklch(0.6 0.118 184.704);
-	--chart-3: oklch(0.398 0.07 227.392);
-	--chart-4: oklch(0.828 0.189 84.429);
-	--chart-5: oklch(0.769 0.188 70.08);
-	--sidebar: oklch(0.984 0.003 247.858);
-	--sidebar-foreground: var(--black);
-	--sidebar-primary: oklch(0.208 0.042 265.755);
-	--sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-	--sidebar-accent: oklch(0.968 0.007 247.896);
-	--sidebar-accent-foreground: oklch(0.208 0.042 265.755);
-	--sidebar-border: oklch(0.929 0.013 255.508);
-	--sidebar-ring: oklch(0.704 0.04 256.788);
-}
-
-@font-face {
-	font-family: aktiv-grotesk;
-	src:
-		url("./assets/fonts/AktivGrotesk.woff2") format("woff2"),
-		url("./assets/fonts/AktivGrotesk.woff") format("woff"),
-		url("./assets/fonts/AktivGrotesk.otf") format("opentype");
-	font-display: auto;
+	--color-voice: var(--voice);
+	--color-lure: var(--lure);
+	--color-lure-soft: var(--lure-soft);
+	--color-biolume: var(--biolume);
+	--color-glass-edge: var(--glass-edge);
 }
 
 @font-face {
@@ -76,87 +58,157 @@
 	font-display: auto;
 }
 
-@theme inline {
-	--radius-sm: calc(var(--radius) - 4px);
-	--radius-md: calc(var(--radius) - 2px);
-	--radius-lg: var(--radius);
-	--radius-xl: calc(var(--radius) + 4px);
-	--color-background: var(--background);
-	--color-foreground: var(--foreground);
-	--color-card: var(--card);
-	--color-card-foreground: var(--card-foreground);
-	--color-popover: var(--popover);
-	--color-popover-foreground: var(--popover-foreground);
-	--color-primary: var(--primary);
-	--color-primary-foreground: var(--primary-foreground);
-	--color-secondary: var(--secondary);
-	--color-secondary-foreground: var(--secondary-foreground);
-	--color-muted: var(--muted);
-	--color-muted-foreground: var(--muted-foreground);
-	--color-accent: var(--accent);
-	--color-accent-foreground: var(--accent-foreground);
-	--color-destructive: var(--destructive);
-	--color-border: var(--border);
-	--color-input: var(--input);
-	--color-ring: var(--ring);
-	--color-chart-1: var(--chart-1);
-	--color-chart-2: var(--chart-2);
-	--color-chart-3: var(--chart-3);
-	--color-chart-4: var(--chart-4);
-	--color-chart-5: var(--chart-5);
-	--color-sidebar: var(--sidebar);
-	--color-sidebar-foreground: var(--sidebar-foreground);
-	--color-sidebar-primary: var(--sidebar-primary);
-	--color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-	--color-sidebar-accent: var(--sidebar-accent);
-	--color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-	--color-sidebar-border: var(--sidebar-border);
-	--color-sidebar-ring: var(--sidebar-ring);
-}
-
-.dark {
-	--background: oklch(0.129 0.042 264.695);
-	--foreground: oklch(0.984 0.003 247.858);
-	--card: oklch(0.208 0.042 265.755);
-	--card-foreground: oklch(0.984 0.003 247.858);
-	--popover: oklch(0.208 0.042 265.755);
-	--popover-foreground: oklch(0.984 0.003 247.858);
-	--primary: oklch(0.929 0.013 255.508);
-	--primary-foreground: oklch(0.208 0.042 265.755);
-	--secondary: oklch(0.279 0.041 260.031);
-	--secondary-foreground: oklch(0.984 0.003 247.858);
-	--muted: oklch(0.279 0.041 260.031);
-	--muted-foreground: oklch(0.704 0.04 256.788);
-	--accent: oklch(0.279 0.041 260.031);
-	--accent-foreground: oklch(0.984 0.003 247.858);
-	--destructive: oklch(0.704 0.191 22.216);
-	--border: oklch(1 0 0 / 10%);
-	--input: oklch(1 0 0 / 15%);
-	--ring: oklch(0.551 0.027 264.364);
-	--chart-1: oklch(0.488 0.243 264.376);
-	--chart-2: oklch(0.696 0.17 162.48);
-	--chart-3: oklch(0.769 0.188 70.08);
-	--chart-4: oklch(0.627 0.265 303.9);
-	--chart-5: oklch(0.645 0.246 16.439);
-	--sidebar: oklch(0.208 0.042 265.755);
-	--sidebar-foreground: oklch(0.984 0.003 247.858);
-	--sidebar-primary: oklch(0.488 0.243 264.376);
-	--sidebar-primary-foreground: oklch(0.984 0.003 247.858);
-	--sidebar-accent: oklch(0.279 0.041 260.031);
-	--sidebar-accent-foreground: oklch(0.984 0.003 247.858);
-	--sidebar-border: oklch(1 0 0 / 10%);
-	--sidebar-ring: oklch(0.551 0.027 264.364);
-}
 @layer base {
 	* {
 		@apply border-border outline-ring/50;
 	}
 	body {
-		@apply bg-background text-foreground;
+		@apply bg-fishjam-almost-black font-sans text-foreground antialiased;
 	}
 
 	button:not([disabled]),
 	[role="button"]:not([disabled]) {
 		cursor: pointer;
+	}
+}
+
+/* A pane of deep water: a little lighter than the sea behind it, with a faint
+   edge of light. No backdrop blur, which would be redrawn on every video frame. */
+@utility panel {
+	border-radius: var(--radii-3xl);
+	border: 1px solid var(--glass-edge);
+	background:
+		linear-gradient(
+			to bottom,
+			color-mix(in srgb, var(--colors-fishjam-blue-60) 13%, transparent),
+			color-mix(in srgb, var(--colors-fishjam-blue-100) 10%, transparent)
+		), color-mix(in srgb, var(--colors-fishjam-almost-black) 62%, transparent);
+	box-shadow:
+		inset 0 1px 0 color-mix(in srgb, var(--colors-white) 6%, transparent),
+		0 24px 48px -24px rgb(0 0 0 / 0.7);
+}
+
+/* A small label over water or video. */
+@utility chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.375rem;
+	border-radius: var(--radii-full);
+	border: 1px solid var(--glass-edge);
+	background: color-mix(
+		in srgb,
+		var(--colors-fishjam-almost-black) 70%,
+		transparent
+	);
+	padding: 0.25rem 0.75rem;
+	font-size: var(--font-sizes-sm);
+	color: var(--colors-text-default);
+}
+
+/* The lure's light on a button or a frame. */
+@utility glow-lure {
+	box-shadow:
+		0 0 0 1px color-mix(in srgb, var(--lure) 70%, transparent),
+		0 0 28px -4px color-mix(in srgb, var(--lure) 60%, transparent);
+}
+
+/* Moonlit lettering: the title catches a little blue light from above. */
+@utility text-glow {
+	text-shadow:
+		0 0 32px color-mix(in srgb, var(--colors-fishjam-blue-40) 45%, transparent),
+		0 2px 0 rgb(0 0 0 / 0.4);
+}
+
+/* The sea (components/Abyss.tsx): light from the surface sways, marine snow
+   sinks. Only transform and opacity move, so the compositor does the work. */
+.abyss-ray {
+	transform-origin: 50% 0;
+	animation: ray-sway var(--ray-duration, 16s) ease-in-out infinite alternate;
+}
+
+@keyframes ray-sway {
+	from {
+		transform: rotate(calc(var(--ray-angle, 0deg) - 3deg));
+		opacity: 0.55;
+	}
+	to {
+		transform: rotate(calc(var(--ray-angle, 0deg) + 3deg));
+		opacity: 1;
+	}
+}
+
+.abyss-snow {
+	animation: snow-sink var(--snow-duration, 60s) linear infinite;
+	will-change: transform;
+}
+
+@keyframes snow-sink {
+	from {
+		transform: translate3d(0, 0, 0);
+	}
+	to {
+		transform: translate3d(0, var(--tile), 0);
+	}
+}
+
+/* The lure (components/Lure.tsx) breathes while it waits; when the Storyteller
+   speaks, --level (0 to 1) swells its glow. */
+.lure-breathe {
+	animation: lure-breathe 4s ease-in-out infinite;
+}
+
+@keyframes lure-breathe {
+	0%,
+	100% {
+		transform: scale(1);
+		opacity: 0.85;
+	}
+	50% {
+		transform: scale(1.08);
+		opacity: 1;
+	}
+}
+
+.lure-glow {
+	transform: scale(calc(1 + var(--level, 0) * 0.9));
+	opacity: calc(0.55 + var(--level, 0) * 0.45);
+	transition:
+		transform 90ms linear,
+		opacity 90ms linear;
+}
+
+/* The anglerfish on the home page drifts. */
+.angler-drift {
+	animation: angler-drift 14s ease-in-out infinite alternate;
+}
+
+@keyframes angler-drift {
+	from {
+		transform: translate3d(0, -0.75rem, 0) rotate(-1.5deg);
+	}
+	to {
+		transform: translate3d(-1.25rem, 0.75rem, 0) rotate(1.5deg);
+	}
+}
+
+/* In the game room, with up to four videos playing, the sea holds still. */
+body:has([data-view="room"]) .abyss-ray {
+	display: none;
+}
+
+body:has([data-view="room"]) .abyss-snow {
+	animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.abyss-ray,
+	.abyss-snow,
+	.lure-breathe,
+	.angler-drift {
+		animation: none;
+	}
+
+	.lure-glow {
+		transition: none;
 	}
 }

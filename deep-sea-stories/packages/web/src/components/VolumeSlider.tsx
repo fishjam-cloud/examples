@@ -1,18 +1,21 @@
 import type { FC } from 'react';
+import { cn } from '@/lib/utils';
 
 type VolumeSliderProps = {
 	volume: number;
 	onVolumeChange: (volume: number) => void;
 	label?: string;
+	className?: string;
 };
 
 const VolumeSlider: FC<VolumeSliderProps> = ({
 	volume,
 	onVolumeChange,
 	label,
+	className,
 }) => {
 	return (
-		<div className="flex flex-col gap-1 px-2">
+		<div className={cn('flex flex-col gap-1', className)}>
 			{label && <span className="text-xs text-muted-foreground">{label}</span>}
 			<div className="flex items-center gap-2">
 				<svg
@@ -35,7 +38,8 @@ const VolumeSlider: FC<VolumeSliderProps> = ({
 					step="0.01"
 					value={volume}
 					onChange={(e) => onVolumeChange(Number(e.target.value))}
-					className="flex-1 h-2 bg-muted rounded-lg appearance-none cursor-pointer accent-primary"
+					aria-label={label ?? 'Volume'}
+					className="h-1.5 flex-1 cursor-pointer accent-lure"
 				/>
 			</div>
 		</div>

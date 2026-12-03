@@ -1,38 +1,45 @@
-import type { FC } from 'react';
-import { Button, type ButtonProps } from './ui/button';
+import type { ComponentProps, FC } from 'react';
+import { Button } from './ui/button';
 import {
 	Dialog,
 	DialogContent,
 	DialogDescription,
 	DialogHeader,
+	DialogTitle,
 	DialogTrigger,
 } from './ui/dialog';
 
-const HowItWorks: FC<ButtonProps> = ({ variant, ...props }) => (
+const HowItWorks: FC<ComponentProps<typeof Button>> = ({
+	variant,
+	children,
+	...props
+}) => (
 	<Dialog>
 		<DialogTrigger asChild>
 			<Button variant={variant ?? 'outline'} {...props}>
-				How does it work?
+				{children ?? 'How does it work?'}
 			</Button>
 		</DialogTrigger>
-		<DialogContent className="bg-accent p-12 max-w-4xl rounded-4xl">
-			<DialogHeader className="font-display text-2xl pb-4">
-				How Does It Work?
+		<DialogContent className="flex max-h-[85dvh] max-w-3xl flex-col gap-6 p-6 md:p-10">
+			<DialogHeader className="gap-2 pr-8">
+				<DialogTitle className="text-3xl">How does it work?</DialogTitle>
+				<DialogDescription className="text-base text-soft">
+					This demo showcases the power of real-time WebRTC infrastructure and
+					conversational AI working together.
+				</DialogDescription>
 			</DialogHeader>
-			<DialogDescription className="text-lg text-primary flex flex-col gap-6 overflow-auto max-h-[50vh]">
+			<div className="-mr-4 flex flex-col gap-6 overflow-auto pr-4 text-base leading-relaxed text-fishjam-grey-30">
 				<section>
-					<h3 className="font-semibold text-xl mb-3">Technology Stack</h3>
-					<p className="leading-relaxed">
-						This demo showcases the power of real-time WebRTC infrastructure and
-						conversational AI working together:
-					</p>
-					<ul className="list-disc pl-6 mt-3 space-y-2">
+					<h3 className="mb-3 font-display text-xl text-foreground">
+						Technology Stack
+					</h3>
+					<ul className="list-disc space-y-2 pl-6">
 						<li>
 							<a
 								href="https://fishjam.io"
 								target="_blank"
 								rel="noopener noreferrer"
-								className="underline hover:text-primary/80"
+								className="text-lure underline underline-offset-2 hover:text-lure-soft"
 							>
 								<strong>Fishjam</strong>
 							</a>{' '}
@@ -43,7 +50,7 @@ const HowItWorks: FC<ButtonProps> = ({ variant, ...props }) => (
 								href="https://gemini.google/overview/gemini-live/"
 								target="_blank"
 								rel="noopener noreferrer"
-								className="underline hover:text-primary/80"
+								className="text-lure underline underline-offset-2 hover:text-lure-soft"
 							>
 								<strong>Gemini Live API</strong>
 							</a>{' '}
@@ -53,7 +60,9 @@ const HowItWorks: FC<ButtonProps> = ({ variant, ...props }) => (
 				</section>
 
 				<section>
-					<h3 className="font-semibold text-xl mb-3">How It Works</h3>
+					<h3 className="mb-3 font-display text-xl text-foreground">
+						How It Works
+					</h3>
 					<ol className="list-decimal pl-6 space-y-4">
 						<li className="leading-relaxed">
 							<strong>Room Creation:</strong> When you create a Deep Sea Stories
@@ -62,7 +71,7 @@ const HowItWorks: FC<ButtonProps> = ({ variant, ...props }) => (
 								href="https://docs.fishjam.io/explanation/room-types"
 								target="_blank"
 								rel="noopener noreferrer"
-								className="underline hover:text-primary/80"
+								className="text-lure underline underline-offset-2 hover:text-lure-soft"
 							>
 								Fishjam conference room
 							</a>{' '}
@@ -77,7 +86,7 @@ const HowItWorks: FC<ButtonProps> = ({ variant, ...props }) => (
 								href="https://docs.fishjam.io/tutorials/agents"
 								target="_blank"
 								rel="noopener noreferrer"
-								className="underline hover:text-primary/80"
+								className="text-lure underline underline-offset-2 hover:text-lure-soft"
 							>
 								Fishjam Agent
 							</a>{' '}
@@ -121,7 +130,7 @@ const HowItWorks: FC<ButtonProps> = ({ variant, ...props }) => (
 						</li>
 					</ol>
 				</section>
-			</DialogDescription>
+			</div>
 		</DialogContent>
 	</Dialog>
 );
