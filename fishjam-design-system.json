@@ -167,6 +167,20 @@
           ]
         }
       ]
+    },
+    {
+      "dir": "gemini-demo/web",
+      "css": [
+        {
+          "path": "src/fishjam.css",
+          "parts": [
+            "fonts",
+            "tokens",
+            "base",
+            "primitives"
+          ]
+        }
+      ]
     }
   ]
 }

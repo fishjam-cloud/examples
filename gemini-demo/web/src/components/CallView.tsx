@@ -57,11 +57,19 @@ export function CallView({ roomId, roomName, onLeave }: CallViewProps) {
           stream={cameraStream}
           controls={
             <div style={styles.controls}>
-              <button style={styles.controlBtn} onClick={toggleMicrophoneMute}>
-                {isMicrophoneMuted ? "Unmute" : "Mute"}
+              <button
+                className="fjx-toggle-pill"
+                aria-pressed={!isMicrophoneMuted}
+                onClick={toggleMicrophoneMute}
+              >
+                Microphone
               </button>
-              <button style={styles.controlBtn} onClick={toggleCamera}>
-                {isCameraOn ? "Cam Off" : "Cam On"}
+              <button
+                className="fjx-toggle-pill"
+                aria-pressed={isCameraOn}
+                onClick={toggleCamera}
+              >
+                Camera
               </button>
             </div>
           }
@@ -89,23 +97,23 @@ export function CallView({ roomId, roomName, onLeave }: CallViewProps) {
   );
 }
 
+// The look of the Fishjam site: the toolbar on a cream band, the tiles on a
+// light blue one. The grid scrolls when the tiles do not fit, as on a phone.
 const styles: Record<string, React.CSSProperties> = {
   container: {
     display: "flex",
     flexDirection: "column",
-    height: "100vh",
-    fontFamily:
-      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    background: "#fff",
+    height: "100dvh",
+    background: "var(--colors-fishjam-blue-20)",
   },
   peerGrid: {
     flex: 1,
     display: "grid",
-    gridTemplateColumns: "repeat(auto-fill, minmax(560px, 1fr))",
-    gap: 32,
-    padding: 32,
-    overflow: "hidden",
-    alignContent: "center",
+    gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 480px), 1fr))",
+    gap: 24,
+    padding: "clamp(16px, 4vw, 32px)",
+    overflow: "auto",
+    alignContent: "safe center",
     maxWidth: 1300,
     width: "100%",
     margin: "0 auto",
@@ -116,14 +124,5 @@ const styles: Record<string, React.CSSProperties> = {
     right: 10,
     display: "flex",
     gap: 6,
-  },
-  controlBtn: {
-    padding: "4px 10px",
-    fontSize: 12,
-    background: "rgba(0,0,0,0.5)",
-    color: "#fff",
-    border: "none",
-    borderRadius: 4,
-    cursor: "pointer",
   },
 };
