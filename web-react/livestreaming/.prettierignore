@@ -1,4 +1,2 @@
 dist
 node_modules
-# Copied from the Fishjam design system
-src/fishjam.css

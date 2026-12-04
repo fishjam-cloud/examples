@@ -1,6 +1,6 @@
 /* The frame of the small demos, in the look of the Fishjam site: a cream header
    band, a light blue band below it, and white cards on it. It reads only the
-   design system's tokens from fishjam.css. */
+   design system's tokens (@fishjam-cloud/design-system/tokens.css). */
 
 .demo-page {
   display: flex;

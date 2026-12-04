@@ -232,6 +232,11 @@
     "@eslint/core" "^0.17.0"
     levn "^0.4.1"
 
+"@fishjam-cloud/design-system@0.1.0":
+  version "0.1.0"
+  resolved "https://registry.yarnpkg.com/@fishjam-cloud/design-system/-/design-system-0.1.0.tgz#3049e8a1ed591cc2c6aa368aaecfdcfafbac4201"
+  integrity sha512-9hIGj0kXXfAr15pThVB9hs1Zz5L2t6bAUQXlZ0wk7LQnDEXVzIISxouLX+rZPPCsV4N5Kue3BIBQxGyck6Y1tg==
+
 "@fishjam-cloud/react-client@0.31.0":
   version "0.31.0"
   resolved "https://registry.yarnpkg.com/@fishjam-cloud/react-client/-/react-client-0.31.0.tgz#d17007496317378f0ce0d397bb34974c8fe72672"

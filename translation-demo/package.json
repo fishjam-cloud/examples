@@ -11,6 +11,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@fishjam-cloud/design-system": "0.1.0",
     "@fishjam-cloud/react-client": "0.31.0",
     "@moq/publish": "0.4.5",
     "@moq/signals": "0.2.2",

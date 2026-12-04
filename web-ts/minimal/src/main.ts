@@ -1,4 +1,7 @@
-import "./fishjam.css";
+import "@fishjam-cloud/design-system/fonts.css";
+import "@fishjam-cloud/design-system/tokens.css";
+import "@fishjam-cloud/design-system/base.css";
+import "@fishjam-cloud/design-system/primitives.css";
 import "./demo.css";
 
 import { FishjamClient } from "@fishjam-cloud/ts-client";
