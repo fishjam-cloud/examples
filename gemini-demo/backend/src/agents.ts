@@ -53,28 +53,43 @@ export const createAgent = async (
           }
         });
       },
+      // When the Gemini session ends (on a quota error, say), the agent leaves
+      // the room rather than stay in it silent.
+      onerror: (event) => console.error("Gemini Live error:", event.message),
+      onclose: (event) => {
+        console.log(`Gemini Live closed (${event.code}) ${event.reason}`);
+        cleanup?.();
+      },
     },
   });
 
-  const room = await fishjam.getRoom(roomId);
-
+  // Every 10 seconds, a frame from someone's camera goes to Gemini. The room is
+  // read afresh each time, as people come and go and turn their cameras on and
+  // off. A frame that cannot be had is skipped: an error thrown here would
+  // bring down the whole server.
   const interval = setInterval(async () => {
-    const humanPeerVideoTrack = room.peers
-      .find(({ type }) => type === "webrtc")
-      ?.tracks.find(({ type }) => type === "video");
+    try {
+      const room = await fishjam.getRoom(roomId);
+      const humanPeerVideoTrack = room.peers
+        .filter(({ type }) => type === "webrtc")
+        .flatMap(({ tracks }) => tracks)
+        .find(({ type }) => type === "video");
 
-    if (!humanPeerVideoTrack?.id) return;
+      if (!humanPeerVideoTrack?.id) return;
 
-    const image = await fishjamAgent.captureImage(
-      humanPeerVideoTrack.id as TrackId,
-    );
+      const image = await fishjamAgent.captureImage(
+        humanPeerVideoTrack.id as TrackId,
+      );
 
-    session.sendRealtimeInput({
-      video: {
-        data: Buffer.from(image.data).toString("base64"),
-        mimeType: image.contentType,
-      },
-    });
+      session.sendRealtimeInput({
+        video: {
+          data: Buffer.from(image.data).toString("base64"),
+          mimeType: image.contentType,
+        },
+      });
+    } catch (error) {
+      console.warn("No camera frame for Gemini this time:", error);
+    }
   }, 10000);
 
   fishjamAgent.on("trackData", ({ data }) => {
@@ -86,7 +101,10 @@ export const createAgent = async (
     });
   });
 
+  let cleanedUp = false;
   cleanup = () => {
+    if (cleanedUp) return;
+    cleanedUp = true;
     clearInterval(interval);
     session.close();
     fishjamAgent.deleteTrack(agentTrack.id);
