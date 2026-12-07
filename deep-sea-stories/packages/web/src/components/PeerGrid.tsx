@@ -4,6 +4,7 @@ import {
 	type usePeers,
 } from '@fishjam-cloud/react-client';
 import type { FC } from 'react';
+import { useI18n } from '@/contexts/Language';
 import { useLive } from '@/contexts/RoomEvents';
 import { cn } from '@/lib/utils';
 import InviteTile from './InviteTile';
@@ -26,6 +27,7 @@ const PeerGrid: FC<PeerGridProps> = ({
 	displayedPeers,
 	className,
 }) => {
+	const { t } = useI18n();
 	const { isMicrophoneMuted, toggleMicrophoneMute } = useMicrophone();
 	const { isCameraOn, toggleCamera } = useCamera();
 
@@ -38,7 +40,7 @@ const PeerGrid: FC<PeerGridProps> = ({
 
 	return (
 		<section
-			aria-label="Players"
+			aria-label={t.room.players}
 			className={cn(
 				'grid grid-cols-2 gap-2 md:gap-3 lg:flex lg:justify-center',
 				tiles > 2 ? 'grid-rows-2' : 'grid-rows-1',
@@ -46,7 +48,7 @@ const PeerGrid: FC<PeerGridProps> = ({
 			)}
 		>
 			<PeerTile
-				name="You"
+				name={t.common.you}
 				className={tile}
 				stream={localPeer?.cameraTrack?.stream}
 				videoPaused={localPeer?.cameraTrack?.metadata?.paused}

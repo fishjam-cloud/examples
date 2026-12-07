@@ -1,5 +1,5 @@
 import type { RoomId } from '@fishjam-cloud/js-server-sdk';
-import { stories } from '../config.js';
+import { STORIES, stories } from '../config.js';
 import {
 	selectStoryInputSchema,
 	startStoryInputSchema,
@@ -11,9 +11,13 @@ import { publicProcedure } from '../trpc.js';
 export const selectStory = publicProcedure
 	.input(selectStoryInputSchema)
 	.mutation(async ({ input, ctx }) => {
-		const selectedStory = stories.find((s) => s.id === input.storyId);
+		const selectedStory = STORIES[input.language].find(
+			(s) => s.id === input.storyId,
+		);
 		if (!selectedStory) {
-			throw new Error(`Story with id ${input.storyId} does not exist`);
+			throw new Error(
+				`Story with id ${input.storyId} does not exist in ${input.language}`,
+			);
 		}
 
 		try {
@@ -24,6 +28,7 @@ export const selectStory = publicProcedure
 				timestamp: Date.now(),
 				storyId: selectedStory.id,
 				storyTitle: selectedStory.title,
+				language: selectedStory.language,
 				userName: input.userName,
 			});
 
@@ -76,9 +81,11 @@ export const stopGame = publicProcedure
 		}
 	});
 
+// Every story in every language; the page shows those in its own.
 export const getStories = publicProcedure.query(() => {
 	return stories.map((s) => ({
 		id: s.id,
+		language: s.language,
 		title: s.title,
 		front: s.front,
 	}));

@@ -23,6 +23,7 @@ import {
 	useRef,
 	useState,
 } from 'react';
+import { useI18n } from '@/contexts/Language';
 import { useLive, useRoomEvents } from '@/contexts/RoomEvents';
 import { useTRPCClient } from '@/contexts/trpc';
 import { useGameStatus } from '@/hooks/useGameStatus';
@@ -41,11 +42,23 @@ type EventNotifierProps = {
 	className?: string;
 };
 
-const clock = (timestamp: number) =>
-	new Date(timestamp).toLocaleTimeString([], {
+const clock = (timestamp: number, locale: string) =>
+	new Date(timestamp).toLocaleTimeString(locale, {
 		hour: '2-digit',
 		minute: '2-digit',
 	});
+
+const Clock: FC<{ timestamp: number; className?: string }> = ({
+	timestamp,
+	className,
+}) => {
+	const { t } = useI18n();
+	return (
+		<time className={cn('tabular-nums', className)}>
+			{clock(timestamp, t.locale)}
+		</time>
+	);
+};
 
 // A line about the game itself: who came and went, the story, the
 // Storyteller's ears.
@@ -55,7 +68,7 @@ const SystemLine: FC<
 	<div className="flex items-center justify-center gap-2 px-2 py-1 text-center text-xs text-muted-foreground md:text-sm">
 		<Icon className="size-3.5 flex-none text-biolume md:size-4" aria-hidden />
 		<span>{children}</span>
-		<time className="tabular-nums opacity-70">{clock(timestamp)}</time>
+		<Clock timestamp={timestamp} className="opacity-70" />
 	</div>
 );
 
@@ -63,18 +76,29 @@ const Name: FC<PropsWithChildren> = ({ children }) => (
 	<span className="font-semibold text-foreground">{children}</span>
 );
 
-// The Storyteller starts every answer with its verdict: shown as a stamp.
+// The Storyteller starts every answer with its verdict, in the language of
+// its story: shown as a stamp, in the language of the page.
 const verdictStyles = {
 	yes: 'border-lure/50 bg-lure/15 text-lure',
 	no: 'border-destructive/50 bg-destructive/15 text-destructive',
 	irrelevant: 'border-glass-edge bg-fishjam-blue-60/10 text-muted-foreground',
 } as const;
 
-const verdictOf = (text: string) => {
-	const match = /^\W*(yes|no|irrelevant)\b/i.exec(text);
-	return match
-		? (match[1].toLowerCase() as keyof typeof verdictStyles)
-		: undefined;
+type Verdict = keyof typeof verdictStyles;
+
+const verdictWords: Record<string, Verdict> = {
+	yes: 'yes',
+	no: 'no',
+	irrelevant: 'irrelevant',
+	tak: 'yes',
+	nie: 'no',
+	'bez znaczenia': 'irrelevant',
+};
+
+const verdictOf = (text: string): Verdict | undefined => {
+	const match =
+		/^[^\p{L}]*(yes|no|irrelevant|tak|nie|bez znaczenia)(?!\p{L})/iu.exec(text);
+	return match ? verdictWords[match[1].toLowerCase()] : undefined;
 };
 
 type MessageProps = {
@@ -89,6 +113,7 @@ type MessageProps = {
 // One message: the Storyteller's and other players' on the left, yours on the
 // right. While it is being spoken, a caret follows the words.
 const Message: FC<MessageProps> = ({ who, name, text, timestamp, note }) => {
+	const { t } = useI18n();
 	const verdict = who === 'storyteller' ? verdictOf(text) : undefined;
 	const live = timestamp === undefined;
 
@@ -121,14 +146,15 @@ const Message: FC<MessageProps> = ({ who, name, text, timestamp, note }) => {
 								verdictStyles[verdict],
 							)}
 						>
-							{verdict}
+							{t.logbook.verdicts[verdict]}
 						</span>
 					)}
 					{note}
 					{timestamp !== undefined && (
-						<time className="ml-auto pl-2 text-muted-foreground tabular-nums">
-							{clock(timestamp)}
-						</time>
+						<Clock
+							timestamp={timestamp}
+							className="ml-auto pl-2 text-muted-foreground"
+						/>
 					)}
 				</div>
 				<p
@@ -144,10 +170,10 @@ const Message: FC<MessageProps> = ({ who, name, text, timestamp, note }) => {
 	);
 };
 
-const Thinking: FC = () => (
+const Thinking: FC<{ label: string }> = ({ label }) => (
 	<div className="flex pr-10">
 		<output
-			aria-label="The Storyteller is thinking"
+			aria-label={label}
 			className="flex items-center gap-1 rounded-2xl rounded-tl-md border-l-2 border-lure/70 bg-lure/5 px-4 py-3"
 		>
 			<span className="thinking-dot size-1.5 rounded-full bg-lure" />
@@ -157,15 +183,22 @@ const Thinking: FC = () => (
 	</div>
 );
 
-const viaNote = (via: 'voice' | 'text' | 'crew') =>
-	via === 'crew' ? (
+// How a player's message came: typed, or for the crew only (spoken, it
+// needs no note).
+const ViaNote: FC<{ via: 'voice' | 'text' | 'crew' }> = ({ via }) => {
+	const { t } = useI18n();
+	return via === 'crew' ? (
 		<span className="inline-flex items-center gap-1 text-muted-foreground">
 			<Users className="size-3" aria-hidden />
-			crew only
+			{t.logbook.crewOnly}
 		</span>
 	) : via === 'text' ? (
-		<Keyboard className="size-3.5 text-muted-foreground" aria-label="Typed" />
-	) : undefined;
+		<Keyboard
+			className="size-3.5 text-muted-foreground"
+			aria-label={t.logbook.typed}
+		/>
+	) : null;
+};
 
 // The Logbook: the whole conversation with the Storyteller, live (what each
 // player says, its answers in step with its voice) and the game around it.
@@ -177,11 +210,21 @@ const EventNotifier: FC<EventNotifierProps> = ({
 	className,
 }) => {
 	const trpc = useTRPCClient();
+	const { t } = useI18n();
+	const copy = t.logbook;
 	const events = useRoomEvents();
 	const { captions, storyteller } = useLive();
-	const { isGameActive, isAgentDeafened, isIntroduction, storyId } =
-		useGameStatus();
-	const story = useStories().find((s) => s.id === storyId);
+	const {
+		isGameActive,
+		isAgentDeafened,
+		isIntroduction,
+		storyId,
+		storyLanguage,
+	} = useGameStatus();
+	// The mystery as the Storyteller tells it, in the language it was chosen in.
+	const story = useStories().find(
+		(s) => s.id === storyId && s.language === storyLanguage,
+	);
 	const viewportRef = useRef<HTMLDivElement>(null);
 	const stickToBottom = useRef(true);
 	const [showMystery, setShowMystery] = useState(
@@ -203,7 +246,7 @@ const EventNotifier: FC<EventNotifierProps> = ({
 					<Message
 						key={key}
 						who="storyteller"
-						name="Storyteller"
+						name={t.common.storyteller}
 						text={event.text}
 						timestamp={event.timestamp}
 					/>,
@@ -214,41 +257,42 @@ const EventNotifier: FC<EventNotifierProps> = ({
 					<Message
 						key={key}
 						who={self ? 'self' : 'player'}
-						name={self ? 'You' : event.name}
+						name={self ? t.common.you : event.name}
 						text={event.text}
 						timestamp={event.timestamp}
-						note={viaNote(event.via)}
+						note={<ViaNote via={event.via} />}
 					/>,
 				];
 			}
 			case 'playerJoined':
 				return [
 					<SystemLine key={key} icon={LogIn} timestamp={event.timestamp}>
-						<Name>{event.name}</Name> joined
+						<Name>{event.name}</Name> {copy.joined}
 					</SystemLine>,
 				];
 			case 'playerLeft':
 				return [
 					<SystemLine key={key} icon={LogOut} timestamp={event.timestamp}>
-						<Name>{event.name}</Name> left
+						<Name>{event.name}</Name> {copy.left}
 					</SystemLine>,
 				];
 			case 'storySelected':
 				return [
 					<SystemLine key={key} icon={BookText} timestamp={event.timestamp}>
-						<Name>{event.userName}</Name> chose <Name>{event.storyTitle}</Name>
+						<Name>{event.userName}</Name> {copy.chose}{' '}
+						<Name>{event.storyTitle}</Name>
 					</SystemLine>,
 				];
 			case 'gameStarted':
 				return [
 					<SystemLine key={key} icon={BookCheck} timestamp={event.timestamp}>
-						The game began
+						{copy.began}
 					</SystemLine>,
 				];
 			case 'gameEnded':
 				return [
 					<SystemLine key={key} icon={OctagonMinus} timestamp={event.timestamp}>
-						The game ended
+						{copy.ended}
 					</SystemLine>,
 				];
 			case 'aiAgentMutedStatusChanged':
@@ -260,9 +304,7 @@ const EventNotifier: FC<EventNotifierProps> = ({
 						icon={event.muted ? EarOff : Headphones}
 						timestamp={event.timestamp}
 					>
-						{event.muted
-							? "Deafened: the Storyteller can't hear you"
-							: 'The Storyteller is listening'}
+						{event.muted ? copy.deafened : copy.listening}
 					</SystemLine>,
 				];
 			default:
@@ -284,10 +326,10 @@ const EventNotifier: FC<EventNotifierProps> = ({
 				}
 				name={
 					caption.speaker === 'storyteller'
-						? 'Storyteller'
+						? t.common.storyteller
 						: self
-							? 'You'
-							: (caption.name ?? 'A player')
+							? t.common.you
+							: (caption.name ?? t.common.aPlayer)
 				}
 				text={caption.text}
 			/>
@@ -331,7 +373,7 @@ const EventNotifier: FC<EventNotifierProps> = ({
 			await trpc.postMessage.mutate({ roomId, userName, text });
 			setDraft('');
 		} catch {
-			toast('Could not send the message', CircleX);
+			toast(copy.sendFailed, CircleX);
 		} finally {
 			setIsSending(false);
 		}
@@ -341,11 +383,11 @@ const EventNotifier: FC<EventNotifierProps> = ({
 
 	return (
 		<section
-			aria-label="Logbook"
+			aria-label={copy.title}
 			className={cn('panel flex min-h-0 flex-col overflow-hidden', className)}
 		>
 			<header className="flex flex-none items-center justify-between gap-2 px-4 pt-2.5 pb-1 md:px-5 md:pt-4">
-				<h2 className="font-display text-base md:text-lg">Logbook</h2>
+				<h2 className="font-display text-base md:text-lg">{copy.title}</h2>
 				{story && (
 					<Button
 						variant="ghost"
@@ -356,7 +398,7 @@ const EventNotifier: FC<EventNotifierProps> = ({
 						className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:bg-fishjam-blue-60/20 hover:text-foreground"
 					>
 						<ScrollText className="size-3.5" aria-hidden />
-						The mystery
+						{copy.mystery}
 					</Button>
 				)}
 			</header>
@@ -367,7 +409,7 @@ const EventNotifier: FC<EventNotifierProps> = ({
 					className="mx-3 mb-2 max-h-28 flex-none overflow-y-auto rounded-2xl border border-lure/25 bg-lure/5 px-3 py-2 md:mx-4"
 				>
 					<p className="text-[10px] font-semibold tracking-[0.2em] text-lure uppercase md:text-xs">
-						The mystery · {story.title}
+						{copy.mystery} · {story.title}
 					</p>
 					<p className="mt-1 text-sm text-fishjam-grey-30">{story.front}</p>
 				</div>
@@ -376,14 +418,13 @@ const EventNotifier: FC<EventNotifierProps> = ({
 			<ScrollArea viewportRef={viewportRef} className="min-h-0 flex-1">
 				{isEmpty ? (
 					<p className="px-6 py-6 text-center text-sm text-muted-foreground">
-						Nothing here yet. Choose a story: everything said to the
-						Storyteller, and its answers, will appear here.
+						{copy.empty}
 					</p>
 				) : (
 					<div className="flex flex-col gap-1.5 px-2 pb-3 md:px-3">
 						{entries}
 						{liveEntries}
-						{isThinking && <Thinking />}
+						{isThinking && <Thinking label={copy.thinking} />}
 					</div>
 				)}
 			</ScrollArea>
@@ -397,17 +438,15 @@ const EventNotifier: FC<EventNotifierProps> = ({
 					onChange={(event) => setDraft(event.target.value)}
 					maxLength={MESSAGE_MAX_LENGTH}
 					autoComplete="off"
-					aria-label={
-						toStoryteller ? 'Ask the Storyteller' : 'Message your crew'
-					}
+					aria-label={toStoryteller ? copy.ask : copy.message}
 					placeholder={
 						toStoryteller
-							? 'Ask the Storyteller in writing…'
+							? copy.placeholders.ask
 							: isIntroduction
-								? 'It listens after the intro: message your crew…'
+								? copy.placeholders.intro
 								: isGameActive
-									? "It can't hear you: message your crew…"
-									: 'Message your crew…'
+									? copy.placeholders.deafened
+									: copy.placeholders.crew
 					}
 					className="h-9 rounded-full border-glass-edge bg-fishjam-almost-black/40 px-4 text-sm md:h-10"
 				/>
@@ -415,7 +454,7 @@ const EventNotifier: FC<EventNotifierProps> = ({
 					type="submit"
 					variant={toStoryteller ? undefined : 'outline'}
 					size="icon"
-					aria-label="Send"
+					aria-label={copy.send}
 					disabled={!draft.trim() || isSending}
 					className={cn(
 						'size-9 flex-none rounded-full md:size-10',

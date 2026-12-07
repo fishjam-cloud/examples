@@ -11,11 +11,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { DeepSeaLogo } from '@/components/DeepSeaLogo';
 import { DeviceSelect } from '@/components/DeviceSelect';
 import HeadphonesNotice from '@/components/HeadphonesNotice';
+import LanguageSwitch from '@/components/LanguageSwitch';
 import LureButton from '@/components/LureButton';
 import { PeerTile } from '@/components/PeerTile';
 import { toast } from '@/components/toast';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useI18n } from '@/contexts/Language';
 import { useTRPCClient } from '@/contexts/trpc';
 
 interface JoinViewProps {
@@ -28,6 +30,7 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 	const { joinRoom } = useConnection();
 	const [name, setName] = useState('');
 	const trpcClient = useTRPCClient();
+	const { t } = useI18n();
 
 	const {
 		isCameraOn,
@@ -54,7 +57,7 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 	const handleEnterRoom = useCallback(async () => {
 		if (!roomId) return;
 		if (!name) {
-			toast('Please enter your name', User);
+			toast(t.join.nameMissing, User);
 			return;
 		}
 
@@ -79,13 +82,17 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 				toast(error.message, CircleX);
 			}
 		}
-	}, [trpcClient, roomId, joinRoom, name]);
+	}, [trpcClient, roomId, joinRoom, name, t]);
 
 	// One pane: the camera preview beside the name, the devices and the way in.
 	// A form, so Enter in the name field also enters the room.
 	return (
 		<section className="flex min-h-dvh w-full flex-col items-center gap-6 py-6 md:gap-10 md:py-10">
-			<DeepSeaLogo className="text-glow text-4xl md:text-5xl" />
+			{/* The language above the title on a phone, beside it from 768px. */}
+			<div className="flex w-full max-w-5xl flex-col items-center gap-3 md:relative">
+				<LanguageSwitch className="self-end md:absolute md:top-1/2 md:right-0 md:-translate-y-1/2" />
+				<DeepSeaLogo className="text-glow text-4xl md:text-5xl" />
+			</div>
 
 			<form
 				className="panel my-auto grid w-full max-w-5xl gap-5 p-4 md:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] md:gap-8 md:p-6 lg:p-8"
@@ -104,29 +111,27 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 				<div className="flex flex-col gap-5">
 					<div className="space-y-2">
 						<p className="text-xs font-semibold tracking-[0.2em] text-lure uppercase">
-							Before you dive
+							{t.join.eyebrow}
 						</p>
-						<h2 className="font-display text-3xl">Finish a player setup</h2>
-						<p className="text-soft">
-							Enter your player’s name and test out your camera and microphone.
-						</p>
+						<h2 className="font-display text-3xl">{t.join.title}</h2>
+						<p className="text-soft">{t.join.intro}</p>
 					</div>
 
 					<div className="space-y-2">
-						<Label htmlFor="player-name">Your name</Label>
+						<Label htmlFor="player-name">{t.join.nameLabel}</Label>
 						<Input
 							id="player-name"
 							autoFocus
 							autoComplete="nickname"
 							onChange={(e) => setName(e.target.value)}
 							value={name}
-							placeholder="Enter your name"
+							placeholder={t.join.namePlaceholder}
 						/>
 					</div>
 
 					<div className="flex flex-col gap-3">
 						<DeviceSelect
-							placeholder="Select camera"
+							placeholder={t.join.selectCamera}
 							devices={cameraDevices}
 							onSelectDevice={selectCamera}
 							defaultDevice={currentCamera}
@@ -135,7 +140,7 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 						</DeviceSelect>
 
 						<DeviceSelect
-							placeholder="Select microphone"
+							placeholder={t.join.selectMicrophone}
 							devices={microphoneDevices}
 							onSelectDevice={selectMicrophone}
 							defaultDevice={currentMicrophone}
@@ -147,7 +152,7 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 					<HeadphonesNotice />
 
 					<LureButton type="submit" size="lg" className="mt-auto w-full">
-						Enter the game room
+						{t.join.enter}
 					</LureButton>
 				</div>
 			</form>

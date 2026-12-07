@@ -1,0 +1,44 @@
+[
+	{
+		"id": 1,
+		"title": "Nurek w lesie",
+		"front": "W samym środku spalonego lasu znaleziono martwego mężczyznę. Miał na sobie piankę do nurkowania, płetwy i butlę z powietrzem.",
+		"back": "Mężczyzna nurkował w oceanie niedaleko brzegu. W pobliżu szalał ogromny pożar lasu. Samolot gaśniczy nabrał z oceanu wody, żeby zrzucić ją na ogień. Razem z wodą przypadkiem nabrał nurka i zrzucił go z wielkiej wysokości na płonący las."
+	},
+	{
+		"id": 2,
+		"title": "Wyłącznik światła",
+		"front": "Mężczyzna zgasił światło i poszedł spać. Następnego ranka obudził się, wyjrzał przez okno i zobaczył ogromne zniszczenia.",
+		"back": "Mężczyzna był latarnikiem. Zgasił światło przed snem w czasie sztormu i przez to kilka statków rozbiło się o brzeg. Następnego ranka zobaczył ich wraki w morzu."
+	},
+	{
+		"id": 3,
+		"title": "Najwyższa karta",
+		"front": "Czterech mężczyzn siedziało przy stole w metalowym pomieszczeniu. Jeden z nich wyciągnął najwyższą kartę, zamarł, a kilka sekund później już nie żył.",
+		"back": "Czterej mężczyźni byli załogą wojskowego okrętu podwodnego, który stracił zasilanie i kończył mu się tlen. Zrozumieli, że do przybycia ratunku powietrza wystarczy tylko dla trzech z nich. Wyciągnęli karty, żeby zdecydować, kto poświęci się dla pozostałych. Mężczyzna z najwyższą kartą „wygrał” losowanie i zastrzelił się, żeby przestać zużywać tlen."
+	},
+	{
+		"id": 4,
+		"title": "Zupa z albatrosa",
+		"front": "Marynarz wszedł do nadmorskiej restauracji i zamówił zupę z albatrosa. Spróbował jednej łyżki, wyciągnął pistolet i się zastrzelił.",
+		"back": "Przed laty marynarz rozbił się na bezludnej wyspie razem z dwoma towarzyszami i swoją żoną. Żona zmarła, a towarzysze karmili go „zupą z albatrosa”, żeby utrzymać go przy życiu. Kiedy w końcu wrócił do cywilizacji i spróbował prawdziwej zupy z albatrosa, smak okazał się zupełnie inny. Od razu zrozumiał, że na wyspie nie jadł albatrosa. Jadł swoją zmarłą żonę."
+	},
+	{
+		"id": 5,
+		"title": "Kosztowne zdjęcie",
+		"front": "Kobieta zrobiła zdjęcie pięknego zachodu słońca nad oceanem. Przez to zdjęcie została porwana.",
+		"back": "Kobieta płynęła statkiem wycieczkowym przez wody znane z piractwa. Pasażerowie dostali wyraźne polecenie, żeby o zmierzchu wyłączyć lampy błyskowe i nie zdradzić piratom, gdzie jest statek. Zapomniała wyłączyć automatyczną lampę błyskową w aparacie. Jasny błysk zwrócił uwagę piratów w pobliżu, którzy podpłynęli i opanowali statek. Piraci ją porwali."
+	},
+	{
+		"id": 6,
+		"title": "Spokojne wody",
+		"front": "Mężczyzna dryfował na tratwie. Woda była zupełnie spokojna i gładka. Zanurzył w niej dłoń, żeby się ochłodzić, krzyknął i wyciągnął z wody dłoń, z której zostały same kości.",
+		"back": "Mężczyzna utknął na Amazonce. Nie wiedział, że dryfuje nad ławicą piranii. Kiedy zanurzył dłoń w wodzie, piranie niemal w jednej chwili obgryzły ją do kości."
+	},
+	{
+		"id": 7,
+		"title": "Otwarte okno",
+		"front": "Mężczyzna otworzył okno, żeby wpuścić trochę świeżego powietrza, bo było gorąco. Przez to zginęło 60 osób.",
+		"back": "Mężczyzna był nowym kucharzem na okręcie podwodnym. W kambuzie było mu za gorąco, więc bez pozwolenia otworzył mały właz zaopatrzeniowy, gdy okręt był na powierzchni. Kapitan nic o tym nie wiedział, dostał ostrzeżenie z radaru i rozkazał awaryjne zanurzenie. Zanim właz zdążono zamknąć, przez otwór wdarła się woda i zalała okręt. Okręt zatonął, a cała sześćdziesięcioosobowa załoga utonęła."
+	}
+]

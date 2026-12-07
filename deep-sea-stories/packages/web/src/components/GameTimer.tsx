@@ -1,6 +1,7 @@
 import { GAME_TIME_LIMIT_SECONDS } from '@deep-sea-stories/common';
 import { Clock } from 'lucide-react';
 import { type FC, useEffect, useState } from 'react';
+import { useI18n } from '@/contexts/Language';
 import { useGameStatus } from '@/hooks/useGameStatus';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +24,7 @@ const remainingSince = (startedAt: number) =>
 
 // Time left in the running game; nothing between games.
 const GameTimer: FC = () => {
+	const { t } = useI18n();
 	const { gameStartedAt } = useGameStatus();
 	const [remainingTime, setRemainingTime] = useState(GAME_TIME_LIMIT_SECONDS);
 
@@ -47,7 +49,7 @@ const GameTimer: FC = () => {
 				'chip border-lure/40 font-semibold text-lure tabular-nums',
 				remainingTime <= 60 && 'border-destructive/60 text-destructive',
 			)}
-			title="Time left"
+			title={t.storyteller.timeLeft}
 		>
 			<Clock className="size-4" aria-hidden />
 			{formatDuration(remainingTime)}

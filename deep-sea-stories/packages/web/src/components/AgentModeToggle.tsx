@@ -1,5 +1,6 @@
 import { Check, CircleX, EarOff, Headphones } from 'lucide-react';
 import { type FC, useState } from 'react';
+import { useI18n } from '@/contexts/Language';
 import { useTRPCClient } from '@/contexts/trpc';
 import { useGameStatus } from '@/hooks/useGameStatus';
 import { cn } from '@/lib/utils';
@@ -14,6 +15,7 @@ type AgentModeToggleProps = {
 
 const AgentModeToggle: FC<AgentModeToggleProps> = ({ roomId, className }) => {
 	const trpcClient = useTRPCClient();
+	const { t } = useI18n();
 	const {
 		isGameActive,
 		isAgentDeafened: isAiMuted,
@@ -29,11 +31,16 @@ const AgentModeToggle: FC<AgentModeToggleProps> = ({ roomId, className }) => {
 				muted: !isAiMuted,
 			});
 
-			toast(!isAiMuted ? 'Agent deafened' : 'Agent listening', Check);
+			toast(
+				!isAiMuted ? t.storyteller.nowDeafened : t.storyteller.nowListening,
+				Check,
+			);
 		} catch (error) {
 			console.error(error);
-			const verb = isAiMuted ? 'undeafen' : 'deafen';
-			toast(`Failed to ${verb} agent`, CircleX);
+			toast(
+				isAiMuted ? t.storyteller.undeafenFailed : t.storyteller.deafenFailed,
+				CircleX,
+			);
 		} finally {
 			setIsMutating(false);
 		}
@@ -46,10 +53,10 @@ const AgentModeToggle: FC<AgentModeToggleProps> = ({ roomId, className }) => {
 	// An icon on a phone, a labelled button from 768px. During the
 	// introduction it is deaf on purpose, and hears once it has been told.
 	const label = isIntroduction
-		? 'Listens after the intro'
+		? t.storyteller.afterIntro
 		: isAiMuted
-			? 'Undeafen Agent'
-			: 'Deafen Agent';
+			? t.storyteller.undeafen
+			: t.storyteller.deafen;
 	const Icon = isAiMuted ? Headphones : EarOff;
 
 	return (

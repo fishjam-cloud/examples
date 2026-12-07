@@ -1,10 +1,12 @@
 import { Check, CircleHelp, Info } from 'lucide-react';
 import type { FC } from 'react';
+import { useI18n } from '@/contexts/Language';
 import { cn, roomUrl } from '@/lib/utils';
 import CopyButton from './CopyButton';
 import { DeepSeaLogo } from './DeepSeaLogo';
 import HowItWorks from './HowItWorks';
 import HowToPlay from './HowToPlay';
+import LanguageSwitch from './LanguageSwitch';
 import { PlayerCountIndicator } from './PlayerCountIndicator';
 import { waterButton } from './styles';
 import { toast } from './toast';
@@ -14,9 +16,11 @@ type RoomTopBarProps = {
 	playerCount: number;
 };
 
-// Above the game: the title and the crew on the left, help and the room link
-// on the right (icons only on a narrow screen).
+// Above the game: the title and the crew on the left, the language, help and
+// the room link on the right (icons only on a narrow screen; on a phone the
+// language is chosen before entering the room).
 const RoomTopBar: FC<RoomTopBarProps> = ({ roomId, playerCount }) => {
+	const { t } = useI18n();
 	const iconOnNarrow = cn(waterButton, 'max-lg:w-9 max-lg:px-0');
 
 	return (
@@ -26,28 +30,36 @@ const RoomTopBar: FC<RoomTopBarProps> = ({ roomId, playerCount }) => {
 				<PlayerCountIndicator count={playerCount} />
 			</div>
 
-			<nav aria-label="Room" className="flex flex-none items-center gap-2">
-				<HowToPlay size="sm" className={iconOnNarrow} aria-label="Help">
+			<nav
+				aria-label={t.room.nav}
+				className="flex flex-none items-center gap-2"
+			>
+				<LanguageSwitch className="hidden sm:flex" />
+				<HowToPlay
+					size="sm"
+					className={iconOnNarrow}
+					aria-label={t.common.help}
+				>
 					<CircleHelp />
-					<span className="hidden lg:inline">Help</span>
+					<span className="hidden lg:inline">{t.common.help}</span>
 				</HowToPlay>
 				<HowItWorks
 					size="sm"
 					className={iconOnNarrow}
-					aria-label="How does it work?"
+					aria-label={t.common.howDoesItWork}
 				>
 					<Info />
-					<span className="hidden lg:inline">How it works</span>
+					<span className="hidden lg:inline">{t.common.howItWorks}</span>
 				</HowItWorks>
 				<CopyButton
 					variant="outline"
 					size="sm"
 					className={cn(waterButton, 'max-sm:w-9 max-sm:px-0')}
-					aria-label="Copy room link"
+					aria-label={t.common.copyRoomLink}
 					value={roomUrl(roomId)}
-					onCopy={() => toast('Gameroom link copied to clipboard', Check)}
+					onCopy={() => toast(t.common.linkCopied, Check)}
 				>
-					<span className="hidden sm:inline">Copy room link</span>
+					<span className="hidden sm:inline">{t.common.copyRoomLink}</span>
 				</CopyButton>
 			</nav>
 		</header>

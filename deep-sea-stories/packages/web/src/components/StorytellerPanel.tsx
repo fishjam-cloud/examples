@@ -1,6 +1,7 @@
 import { Check, CircleX } from 'lucide-react';
 import type { FC } from 'react';
 import { useRef, useState } from 'react';
+import { useI18n } from '@/contexts/Language';
 import { useLive } from '@/contexts/RoomEvents';
 import { useTRPCClient } from '@/contexts/trpc';
 import { useGameStatus } from '@/hooks/useGameStatus';
@@ -38,6 +39,8 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 	className,
 }) => {
 	const trpc = useTRPCClient();
+	const { t } = useI18n();
+	const copy = t.storyteller;
 	const {
 		isStorySelected,
 		isGameActive,
@@ -55,11 +58,11 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 		setIsStarting(true);
 		try {
 			await trpc.startStory.mutate({ roomId });
-			toast('Game started successfully', Check);
+			toast(copy.started, Check);
 		} catch (error) {
 			const errorMessage =
-				error instanceof Error ? error.message : 'Failed to start game';
-			toast(`Error: ${errorMessage}`, CircleX);
+				error instanceof Error ? error.message : copy.startFailed;
+			toast(t.common.error(errorMessage), CircleX);
 		} finally {
 			setIsStarting(false);
 		}
@@ -69,11 +72,11 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 		setIsCanceling(true);
 		try {
 			await trpc.stopGame.mutate({ roomId });
-			toast('Game cancelled successfully', Check);
+			toast(copy.cancelled, Check);
 		} catch (error) {
 			const errorMessage =
-				error instanceof Error ? error.message : 'Failed to cancel game';
-			toast(`Error: ${errorMessage}`, CircleX);
+				error instanceof Error ? error.message : copy.cancelFailed;
+			toast(t.common.error(errorMessage), CircleX);
 		} finally {
 			setIsCanceling(false);
 		}
@@ -84,18 +87,18 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 	};
 
 	const status = !isStorySelected
-		? 'Choose a story to begin'
+		? copy.status.choose
 		: !isGameActive
-			? 'Start when your crew is ready'
+			? copy.status.ready
 			: isIntroduction
-				? 'Telling the mystery…'
+				? copy.status.intro
 				: isAgentDeafened
-					? "Deafened: it can't hear you"
+					? copy.status.deafened
 					: storyteller === 'thinking'
-						? 'Thinking…'
+						? copy.status.thinking
 						: storyteller === 'speaking'
-							? 'Speaking'
-							: 'Listening: ask yes-or-no questions';
+							? copy.status.speaking
+							: copy.status.listening;
 	const isThinking =
 		isGameActive && !isAgentDeafened && storyteller === 'thinking';
 
@@ -103,7 +106,7 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 
 	return (
 		<section
-			aria-label="Storyteller"
+			aria-label={t.common.storyteller}
 			className={cn(
 				'panel grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 overflow-hidden p-3',
 				'md:relative md:flex md:min-h-0 md:flex-col md:items-stretch md:gap-3 md:p-5',
@@ -123,10 +126,10 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 			{/* Positioned, so it is drawn over the lure's glow. */}
 			<div className="relative min-w-0 md:order-2 md:text-center">
 				<p className="text-[10px] font-semibold tracking-[0.2em] text-lure uppercase md:text-xs">
-					Storyteller
+					{t.common.storyteller}
 				</p>
 				<p className="truncate font-display text-base md:text-xl md:whitespace-normal">
-					{storyTitle ?? 'No story yet'}
+					{storyTitle ?? copy.noStory}
 				</p>
 				<p className="truncate text-xs text-muted-foreground md:text-sm md:whitespace-normal">
 					{status}
@@ -149,7 +152,7 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 						className={action}
 						onClick={() => setIsStoryPanelOpen(true)}
 					>
-						Choose a story
+						{copy.chooseStory}
 					</LureButton>
 				) : isGameActive ? (
 					<Button
@@ -158,7 +161,7 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 						onClick={handleCancelGame}
 						disabled={isCanceling}
 					>
-						{isCanceling ? 'Cancelling...' : 'Cancel the game'}
+						{isCanceling ? copy.cancelling : copy.cancel}
 					</Button>
 				) : (
 					<>
@@ -167,14 +170,14 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 							onClick={handleStartGame}
 							disabled={isStarting}
 						>
-							{isStarting ? 'Starting...' : 'Start the game'}
+							{isStarting ? copy.starting : copy.start}
 						</LureButton>
 						<Button
 							variant="outline"
 							className={cn(waterButton, action)}
 							onClick={() => setIsStoryPanelOpen(true)}
 						>
-							Change the story
+							{copy.changeStory}
 						</Button>
 					</>
 				)}
@@ -183,7 +186,7 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 			<VolumeSlider
 				volume={volume}
 				onVolumeChange={onVolumeChange}
-				label="Storyteller volume"
+				label={copy.volume}
 				className="hidden md:order-6 md:flex"
 			/>
 

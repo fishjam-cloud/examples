@@ -1,4 +1,4 @@
-import { MESSAGE_MAX_LENGTH } from '@deep-sea-stories/common';
+import { LANGUAGES, MESSAGE_MAX_LENGTH } from '@deep-sea-stories/common';
 import z from 'zod';
 
 export const getRoomInputSchema = z.object({ roomId: z.string() });
@@ -11,6 +11,8 @@ export const createPeerInputSchema = z.object({
 export const selectStoryInputSchema = z.object({
 	roomId: z.string(),
 	storyId: z.number(),
+	// The Storyteller tells the story in it.
+	language: z.enum(LANGUAGES).default('en'),
 	userName: z.string(),
 });
 
