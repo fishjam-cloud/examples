@@ -15,6 +15,7 @@ import {
 import { getInstructionsForStory } from '../../utils.js';
 import type { AgentConfig } from '../api.js';
 import type { SpeechCallbacks, VoiceAgentSession } from '../session.js';
+import { speechConfigFor } from './voice.js';
 
 const AGENT_EXPIRATION_MAX_SECONDS = 15;
 
@@ -162,7 +163,14 @@ export class GeminiSession implements VoiceAgentSession {
 			model: GEMINI_MODEL,
 			config: {
 				responseModalities: [Modality.AUDIO],
-				systemInstruction: getInstructionsForStory(this.config.story),
+				systemInstruction: getInstructionsForStory(
+					this.config.story,
+					this.config.narrator,
+				),
+				speechConfig: speechConfigFor(
+					this.config.narrator,
+					this.config.story.language,
+				),
 				outputAudioTranscription: {},
 				inputAudioTranscription: {},
 				// The players' audio streams in without a break (silence between

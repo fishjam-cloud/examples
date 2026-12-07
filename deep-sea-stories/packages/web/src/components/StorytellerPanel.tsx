@@ -47,6 +47,7 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 		storyTitle,
 		isAgentDeafened,
 		isIntroduction,
+		narrator,
 	} = useGameStatus();
 	const { storyteller } = useLive();
 	const [isStoryPanelOpen, setIsStoryPanelOpen] = useState(false);
@@ -125,8 +126,9 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 
 			{/* Positioned, so it is drawn over the lure's glow. */}
 			<div className="relative min-w-0 md:order-2 md:text-center">
-				<p className="text-[10px] font-semibold tracking-[0.2em] text-lure uppercase md:text-xs">
+				<p className="truncate text-[10px] font-semibold tracking-[0.2em] text-lure uppercase md:text-xs">
 					{t.common.storyteller}
+					{narrator && ` · ${t.narrators[narrator].name}`}
 				</p>
 				<p className="truncate font-display text-base md:text-xl md:whitespace-normal">
 					{storyTitle ?? copy.noStory}

@@ -1,6 +1,7 @@
 import assert from 'node:assert';
 import { describe, test } from 'node:test';
-import { LANGUAGES } from '@deep-sea-stories/common';
+import { LANGUAGES, NARRATORS } from '@deep-sea-stories/common';
+import { NARRATOR_VOICES } from '../src/config.js';
 import type { Story } from '../src/types.js';
 import { getInstructionsForStory } from '../src/utils.js';
 
@@ -30,6 +31,25 @@ describe('Stories Service', () => {
 
 			assert(typeof instructions === 'string', 'Should return a string');
 			assert(instructions.length > 0, 'Should return non-empty instructions');
+		});
+	}
+
+	for (const narrator of NARRATORS) {
+		test(`the instructions carry the manner of ${narrator}`, () => {
+			for (const language of LANGUAGES) {
+				const instructions = getInstructionsForStory(
+					{ id: 1, language, title: 'T', front: 'F', back: 'B' },
+					narrator,
+				);
+				assert(
+					instructions.includes(NARRATOR_VOICES[narrator].style[language]),
+					`The ${language} instructions should carry the style`,
+				);
+				assert(
+					!instructions.includes('{{'),
+					'Should replace every placeholder',
+				);
+			}
 		});
 	}
 

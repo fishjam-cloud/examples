@@ -48,6 +48,7 @@ export const useGameStatus = () => {
 		storyId: story?.storyId,
 		storyTitle: story?.storyTitle,
 		storyLanguage: story?.language,
+		narrator: story?.narrator,
 		isAgentDeafened,
 		isIntroduction,
 	};

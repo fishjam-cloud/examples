@@ -129,6 +129,37 @@ export const pl: Messages = {
 		choosing: 'Wybieram…',
 		chosen: 'Wybrano historię',
 		chooseFailed: 'Nie udało się wybrać historii',
+		narratorTitle: 'Kto opowiada?',
+		listen: (name: string) => `Posłuchaj: ${name}`,
+		stop: 'Zatrzymaj próbkę',
+		sampleFailed: 'Nie udało się odtworzyć głosu',
+	},
+
+	narrators: {
+		abyss: {
+			name: 'Głos z głębin',
+			description: 'Niski, spokojny, z cichą groźbą.',
+		},
+		'old-salt': {
+			name: 'Stary wilk morski',
+			description: 'Chropowaty, ogorzały, z czarnym humorem.',
+		},
+		keeper: {
+			name: 'Latarniczka',
+			description: 'Ciepła i cicha, z niepokojem pod spodem.',
+		},
+		captain: {
+			name: 'Kapitan',
+			description: 'Krótko, stanowczo, rozkazująco.',
+		},
+		siren: {
+			name: 'Syrena',
+			description: 'Gładko, półszeptem, zaczepnie.',
+		},
+		archivist: {
+			name: 'Archiwistka',
+			description: 'Sucho i precyzyjnie, jak z akt sprawy.',
+		},
 	},
 
 	logbook: {
@@ -139,6 +170,7 @@ export const pl: Messages = {
 		joined: 'dołącza',
 		left: 'wychodzi',
 		chose: 'wybiera',
+		toldBy: 'opowiada',
 		began: 'Gra się zaczęła',
 		ended: 'Gra się skończyła',
 		deafened: 'Nasłuch wyłączony: narrator was nie słyszy',

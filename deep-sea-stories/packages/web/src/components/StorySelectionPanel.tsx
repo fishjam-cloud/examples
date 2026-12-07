@@ -1,11 +1,17 @@
-import type { StoryData } from '@deep-sea-stories/common';
+import {
+	DEFAULT_NARRATOR,
+	type Narrator,
+	type StoryData,
+} from '@deep-sea-stories/common';
 import { Check, X } from 'lucide-react';
 import type { FC } from 'react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/contexts/Language';
 import { useTRPCClient } from '@/contexts/trpc';
+import { useGameStatus } from '@/hooks/useGameStatus';
 import { cn } from '@/lib/utils';
 import LureButton from './LureButton';
+import NarratorPicker from './NarratorPicker';
 import { waterButton } from './styles';
 import { toast } from './toast';
 import { Button } from './ui/button';
@@ -34,13 +40,20 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 }) => {
 	const trpcClient = useTRPCClient();
 	const { language, t } = useI18n();
+	const { narrator: currentNarrator } = useGameStatus();
 	const [selectedStoryId, setSelectedStoryId] = useState<number | null>(null);
+	const [narrator, setNarrator] = useState<Narrator>(DEFAULT_NARRATOR);
 	const [isStarting, setIsStarting] = useState(false);
 	const [allStories, setStories] = useState<StoryData[]>([]);
 	const [isLoadingStories, setIsLoadingStories] = useState(false);
 	// The stories in the language of the page: the Storyteller tells them in it.
 	const stories = allStories.filter((s) => s.language === language);
 	const selectedStory = stories.find((s) => s.id === selectedStoryId);
+
+	// Opened again to change the story: the narrator so far stays chosen.
+	useEffect(() => {
+		if (isOpen) setNarrator(currentNarrator ?? DEFAULT_NARRATOR);
+	}, [isOpen, currentNarrator]);
 
 	useEffect(() => {
 		if (!isOpen) return;
@@ -70,6 +83,7 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 				roomId,
 				storyId: selectedStoryId,
 				language,
+				narrator,
 				userName,
 			});
 			toast(t.stories.chosen, Check);
@@ -86,9 +100,11 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 
 	return (
 		<Dialog open={isOpen} onOpenChange={onClose}>
-			<DialogContent className="flex max-h-[85dvh] max-w-2xl flex-col gap-4 p-6 md:p-8">
+			<DialogContent className="flex max-h-[85dvh] max-w-2xl flex-col gap-3 p-5 sm:gap-4 sm:p-6 md:p-8">
 				<DialogHeader className="gap-1 pr-8">
-					<DialogTitle className="text-3xl">{t.stories.title}</DialogTitle>
+					<DialogTitle className="text-2xl sm:text-3xl">
+						{t.stories.title}
+					</DialogTitle>
 					<DialogDescription className="text-soft">
 						{t.stories.description} {t.stories.told}
 					</DialogDescription>
@@ -108,7 +124,7 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 									onClick={() => setSelectedStoryId(story.id)}
 									aria-pressed={selectedStoryId === story.id}
 									className={cn(
-										'rounded-2xl border p-4 text-left transition-all',
+										'rounded-2xl border p-3 text-left transition-all sm:p-4',
 										selectedStoryId === story.id
 											? 'border-lure bg-lure/10 shadow-[0_0_28px_-10px_var(--lure)]'
 											: 'border-glass-edge bg-fishjam-almost-black/30 hover:border-fishjam-blue-30/40 hover:bg-fishjam-blue-60/10',
@@ -116,13 +132,14 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 								>
 									<h3
 										className={cn(
-											'mb-1.5 font-display text-lg',
+											'font-display text-base sm:mb-1.5 sm:text-lg',
 											selectedStoryId === story.id && 'text-lure',
 										)}
 									>
 										{story.title}
 									</h3>
-									<p className="line-clamp-2 text-sm text-soft">
+									{/* On a phone the title is enough: the mystery shows below. */}
+									<p className="line-clamp-2 text-sm text-soft max-sm:sr-only">
 										{story.front}
 									</p>
 								</button>
@@ -133,13 +150,19 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 
 				{/* Outside the list, so it stays in view however far the list scrolls. */}
 				{selectedStory && (
-					<div className="max-h-36 flex-none overflow-y-auto rounded-2xl border border-glass-edge bg-fishjam-blue-60/10 p-4">
+					<div className="max-h-28 flex-none overflow-y-auto rounded-2xl border border-glass-edge bg-fishjam-blue-60/10 p-3 sm:p-4 md:max-h-36">
 						<h4 className="mb-1.5 text-xs font-semibold tracking-[0.2em] text-lure uppercase">
 							{t.stories.mystery}
 						</h4>
 						<p className="text-fishjam-grey-30">{selectedStory.front}</p>
 					</div>
 				)}
+
+				<NarratorPicker
+					value={narrator}
+					onChange={setNarrator}
+					active={isOpen}
+				/>
 
 				<div className="flex justify-end gap-3 border-t border-glass-edge pt-4">
 					<Button

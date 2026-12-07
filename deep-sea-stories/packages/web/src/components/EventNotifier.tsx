@@ -281,6 +281,12 @@ const EventNotifier: FC<EventNotifierProps> = ({
 					<SystemLine key={key} icon={BookText} timestamp={event.timestamp}>
 						<Name>{event.userName}</Name> {copy.chose}{' '}
 						<Name>{event.storyTitle}</Name>
+						{event.narrator && (
+							<>
+								{' · '}
+								{copy.toldBy} <Name>{t.narrators[event.narrator].name}</Name>
+							</>
+						)}
 					</SystemLine>,
 				];
 			case 'gameStarted':
