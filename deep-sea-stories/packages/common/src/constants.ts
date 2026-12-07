@@ -12,6 +12,19 @@ export const MESSAGE_MAX_LENGTH = 300;
 export const LANGUAGES = ['en', 'pl'] as const;
 export type Language = (typeof LANGUAGES)[number];
 
+// Who tells the story: a voice, and a way of speaking (backend config.ts),
+// chosen with the story.
+export const NARRATORS = [
+	'abyss',
+	'old-salt',
+	'keeper',
+	'captain',
+	'siren',
+	'archivist',
+] as const;
+export type Narrator = (typeof NARRATORS)[number];
+export const DEFAULT_NARRATOR: Narrator = 'abyss';
+
 // Polish nouns after a number: 1 minuta, 2–4 minuty, 5 minut, 22 minuty…
 export const polishPlural = (
 	count: number,

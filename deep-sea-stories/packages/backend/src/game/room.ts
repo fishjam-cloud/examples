@@ -1,5 +1,7 @@
 import {
+	DEFAULT_NARRATOR,
 	GAME_TIME_LIMIT_SECONDS,
+	type Narrator,
 	ROOM_PLAYERS_LIMIT,
 } from '@deep-sea-stories/common';
 import {
@@ -11,12 +13,12 @@ import {
 } from '@fishjam-cloud/js-server-sdk';
 import type { VoiceAgentApi } from '../agent/api.js';
 import { GeminiApi } from '../agent/gemini/api.js';
-import { CONFIG, FISHJAM_AGENT_OPTIONS } from '../config.js';
+import { FISHJAM_AGENT_OPTIONS, GEMINI_CLIENT_OPTIONS } from '../config.js';
+import { GameRoomFullError } from '../domain/errors.js';
 import { AudioStreamingOrchestrator } from '../service/audio-streaming-orchestrator.js';
 import type { NotifierService } from '../service/notifier.js';
 import type { Story } from '../types.js';
 import { GameSession } from './session.js';
-import { GameRoomFullError } from '../domain/errors.js';
 
 type Player = {
 	name: string;
@@ -27,6 +29,7 @@ export class GameRoom {
 	private notifierService: NotifierService;
 	private roomId: RoomId;
 	private story?: Story;
+	private narrator: Narrator = DEFAULT_NARRATOR;
 	private players: Map<PeerId, Player>;
 	private gameStarted: boolean = false;
 	private gameSession: GameSession | null = null;
@@ -44,20 +47,16 @@ export class GameRoom {
 		this.story = undefined;
 		this.players = new Map();
 
-		this.voiceAgentApi = new GeminiApi({
-			apiKey: CONFIG.GEMINI_API_KEY,
-			vertexai: CONFIG.GOOGLE_GENAI_USE_VERTEXAI,
-			project: CONFIG.GOOGLE_CLOUD_PROJECT,
-			location: CONFIG.GOOGLE_CLOUD_LOCATION,
-		});
+		this.voiceAgentApi = new GeminiApi(GEMINI_CLIENT_OPTIONS);
 	}
 
 	getStory(): Story | undefined {
 		return this.story;
 	}
 
-	setStory(story: Story | undefined) {
+	setStory(story: Story | undefined, narrator: Narrator = DEFAULT_NARRATOR) {
 		this.story = story;
+		this.narrator = narrator;
 	}
 
 	getGameSession() {
@@ -155,6 +154,7 @@ export class GameRoom {
 
 		const voiceAgentSession = await this.voiceAgentApi.createAgentSession({
 			story: this.story,
+			narrator: this.narrator,
 			onEndGame: () => this.stopGame(true),
 			gameTimeLimitSeconds: GAME_TIME_LIMIT_SECONDS,
 			onReadyForPlayerInput: () => {

@@ -1,9 +1,11 @@
 import assert from 'node:assert';
 import { describe, test } from 'node:test';
-import { LANGUAGES, type Language } from '@deep-sea-stories/common';
+import { LANGUAGES, type Language, NARRATORS } from '@deep-sea-stories/common';
 import {
 	AGENT_INSTRUCTIONS_TEMPLATES,
 	configSchema,
+	NARRATOR_SAMPLE_LINES,
+	NARRATOR_VOICES,
 	STORIES,
 	stories,
 } from '../src/config.js';
@@ -44,6 +46,19 @@ describe('Configuration', () => {
 			assert.strictEqual(ids(language), ids('en'), `Stories in ${language}`);
 			for (const story of STORIES[language]) {
 				assert.strictEqual(story.language, language);
+			}
+		}
+	});
+
+	test('every narrator has a voice and a manner in every language', () => {
+		for (const narrator of NARRATORS) {
+			assert(NARRATOR_VOICES[narrator].voiceName.length > 0, narrator);
+			for (const language of LANGUAGES) {
+				assert(
+					NARRATOR_VOICES[narrator].style[language].length > 0,
+					`${narrator} in ${language}`,
+				);
+				assert(NARRATOR_SAMPLE_LINES[language].length > 0, language);
 			}
 		}
 	});

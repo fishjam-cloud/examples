@@ -1,5 +1,6 @@
 import { postMessage } from './controllers/chat.js';
-import { Notifications, getEvents } from './controllers/notifications.js';
+import { getNarratorSample } from './controllers/narrators.js';
+import { getEvents, Notifications } from './controllers/notifications.js';
 import { createPeer } from './controllers/peers.js';
 import { createRoom } from './controllers/rooms.js';
 import {
@@ -18,6 +19,7 @@ export const appRouter = router({
 	startStory,
 	stopGame,
 	getStories,
+	getNarratorSample,
 	Notifications,
 	getEvents,
 	muteVoiceAgent,

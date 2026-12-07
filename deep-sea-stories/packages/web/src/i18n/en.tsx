@@ -119,6 +119,38 @@ export const en = {
 		choosing: 'Selecting...',
 		chosen: 'Story selected successfully',
 		chooseFailed: 'Failed to select story',
+		narratorTitle: 'Who tells it?',
+		listen: (name: string) => `Listen to ${name}`,
+		stop: 'Stop the sample',
+		sampleFailed: "Couldn't play the voice",
+	},
+
+	// Who tells the story: a voice, and a way of speaking.
+	narrators: {
+		abyss: {
+			name: 'The Abyss',
+			description: 'Low, calm and quietly menacing.',
+		},
+		'old-salt': {
+			name: 'The Old Salt',
+			description: 'Rough, weathered, darkly funny.',
+		},
+		keeper: {
+			name: 'The Lighthouse Keeper',
+			description: 'Warm and quiet, uneasy underneath.',
+		},
+		captain: {
+			name: 'The Captain',
+			description: 'Clipped, firm, commanding.',
+		},
+		siren: {
+			name: 'The Siren',
+			description: 'Smooth, half a whisper, teasing.',
+		},
+		archivist: {
+			name: 'The Archivist',
+			description: 'Dry and precise, like a case file.',
+		},
 	},
 
 	logbook: {
@@ -129,6 +161,7 @@ export const en = {
 		joined: 'joined',
 		left: 'left',
 		chose: 'chose',
+		toldBy: 'told by',
 		began: 'The game began',
 		ended: 'The game ended',
 		deafened: "Deafened: the Storyteller can't hear you",

@@ -1,7 +1,7 @@
 import * as fs from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Language } from '@deep-sea-stories/common';
+import type { Language, Narrator } from '@deep-sea-stories/common';
 import type { PeerOptions } from '@fishjam-cloud/js-server-sdk';
 import dotenv from 'dotenv';
 import z from 'zod';
@@ -79,6 +79,77 @@ export const STORYTELLER_CUES: Record<
 		timeExpired:
 			'WAŻNE: Czas gry minął. Teraz musisz: 1) powiedzieć graczom, że czas się skończył, 2) ocenić, jak blisko byli rozwiązania zagadki, 3) NATYCHMIAST wywołać funkcję endGame, żeby zamknąć sesję gry. Nie czekaj na odpowiedź graczy: wywołaj endGame zaraz po swojej wiadomości.',
 	},
+};
+
+// Who tells the story: a Gemini voice, and a way of speaking that goes into
+// the instructions (and into the sample of the voice). Answers stay as brief
+// as the instructions ask, whoever tells them.
+export const NARRATOR_VOICES: Record<
+	Narrator,
+	{ voiceName: string; style: Record<Language, string> }
+> = {
+	abyss: {
+		voiceName: 'Charon',
+		style: {
+			en: 'You are the voice of the deep: low, calm and measured, with a quiet menace, as if you had watched such things happen for centuries.',
+			pl: 'Jesteś głosem z głębin: niski, spokojny i wyważony, z cichą groźbą, jakbyś od wieków patrzył, jak takie rzeczy się dzieją.',
+		},
+	},
+	'old-salt': {
+		voiceName: 'Algenib',
+		style: {
+			en: 'You are an old sea dog: a rough, weathered voice, plain words and a dry, dark sense of humour.',
+			pl: 'Jesteś starym wilkiem morskim: chropowaty, ogorzały głos, proste słowa i suchy, czarny humor.',
+		},
+	},
+	keeper: {
+		voiceName: 'Sulafat',
+		style: {
+			en: 'You are the lighthouse keeper: a warm, quiet voice, kind on the surface, with a hint of unease underneath.',
+			pl: 'Jesteś latarniczką: ciepły, cichy głos, życzliwy na pierwszy rzut oka, z nutą niepokoju pod spodem.',
+		},
+	},
+	captain: {
+		voiceName: 'Orus',
+		style: {
+			en: 'You are the captain: clipped, firm and commanding, every answer like an order on deck.',
+			pl: 'Jesteś kapitanem: krótko, stanowczo i rozkazująco, każda odpowiedź brzmi jak rozkaz na pokładzie.',
+		},
+	},
+	siren: {
+		voiceName: 'Despina',
+		style: {
+			en: 'You are the siren: smooth and low, half a whisper, teasing the players as if their confusion amused you.',
+			pl: 'Jesteś syreną: gładko i nisko, półszeptem, droczysz się z graczami, jakby bawiło cię ich zagubienie.',
+		},
+	},
+	archivist: {
+		voiceName: 'Gacrux',
+		style: {
+			en: 'You are the archivist: dry, precise and matter-of-fact, as if reading from an old case file.',
+			pl: 'Jesteś archiwistką: sucho, precyzyjnie i rzeczowo, jakbyś czytała ze starych akt sprawy.',
+		},
+	},
+};
+
+// What a narrator says in a sample of its voice, before the game: short, as
+// it is recorded as fast as it is spoken.
+export const NARRATOR_SAMPLE_LINES: Record<Language, string> = {
+	en: 'I know how this story ends. Ask, and I will answer.',
+	pl: 'Wiem, jak kończy się ta historia. Pytajcie, a odpowiem.',
+};
+
+// The language the narrator's voice speaks.
+export const SPEECH_LANGUAGE_CODES: Record<Language, string> = {
+	en: 'en-US',
+	pl: 'pl-PL',
+};
+
+export const GEMINI_CLIENT_OPTIONS = {
+	apiKey: CONFIG.GEMINI_API_KEY,
+	vertexai: CONFIG.GOOGLE_GENAI_USE_VERTEXAI,
+	project: CONFIG.GOOGLE_CLOUD_PROJECT,
+	location: CONFIG.GOOGLE_CLOUD_LOCATION,
 };
 
 export const AGENT_CLIENT_TOOL_INSTRUCTIONS = readPrompt(

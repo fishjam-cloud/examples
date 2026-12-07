@@ -21,7 +21,9 @@ export const selectStory = publicProcedure
 		}
 
 		try {
-			roomService.getGameRoom(input.roomId as RoomId)?.setStory(selectedStory);
+			roomService
+				.getGameRoom(input.roomId as RoomId)
+				?.setStory(selectedStory, input.narrator);
 
 			ctx.notifierService.emitNotification(input.roomId as RoomId, {
 				type: 'storySelected' as const,
@@ -29,6 +31,7 @@ export const selectStory = publicProcedure
 				storyId: selectedStory.id,
 				storyTitle: selectedStory.title,
 				language: selectedStory.language,
+				narrator: input.narrator,
 				userName: input.userName,
 			});
 
