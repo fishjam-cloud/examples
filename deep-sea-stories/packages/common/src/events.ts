@@ -1,3 +1,5 @@
+import type { Language } from './constants.js';
+
 export interface BaseEvent {
 	type: string;
 	timestamp: number;
@@ -25,6 +27,8 @@ export interface StorySelectedEvent extends BaseEvent {
 	type: 'storySelected';
 	storyId: number;
 	storyTitle: string;
+	// The language the Storyteller tells it in.
+	language: Language;
 	userName: string;
 }
 

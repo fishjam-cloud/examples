@@ -1,5 +1,6 @@
 import { Camera, CameraOff, Mic, MicOff } from 'lucide-react';
 import type { FC } from 'react';
+import { useI18n } from '@/contexts/Language';
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 
@@ -22,6 +23,7 @@ export const LocalPeerOverlay: FC<LocalPeerOverlayProps> = ({
 	isCameraOn,
 	toggleCamera,
 }) => {
+	const { t } = useI18n();
 	const MicIcon = isMuted ? MicOff : Mic;
 	const CameraIcon = !isCameraOn ? CameraOff : Camera;
 
@@ -32,7 +34,7 @@ export const LocalPeerOverlay: FC<LocalPeerOverlayProps> = ({
 				size="icon"
 				className={cn(round, isMuted && off)}
 				onClick={toggleMute}
-				aria-label="Microphone"
+				aria-label={t.room.microphone}
 				aria-pressed={!isMuted}
 			>
 				<MicIcon className="size-5" />
@@ -42,7 +44,7 @@ export const LocalPeerOverlay: FC<LocalPeerOverlayProps> = ({
 				size="icon"
 				className={cn(round, !isCameraOn && off)}
 				onClick={toggleCamera}
-				aria-label="Camera"
+				aria-label={t.room.camera}
 				aria-pressed={isCameraOn}
 			>
 				<CameraIcon className="size-5" />

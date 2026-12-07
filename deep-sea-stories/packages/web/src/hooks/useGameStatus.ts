@@ -47,6 +47,7 @@ export const useGameStatus = () => {
 		gameStartedAt: gameStarted?.timestamp ?? null,
 		storyId: story?.storyId,
 		storyTitle: story?.storyTitle,
+		storyLanguage: story?.language,
 		isAgentDeafened,
 		isIntroduction,
 	};

@@ -2,6 +2,7 @@ import type { StoryData } from '@deep-sea-stories/common';
 import { Check, X } from 'lucide-react';
 import type { FC } from 'react';
 import { useEffect, useState } from 'react';
+import { useI18n } from '@/contexts/Language';
 import { useTRPCClient } from '@/contexts/trpc';
 import { cn } from '@/lib/utils';
 import LureButton from './LureButton';
@@ -32,10 +33,13 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 	onStorySelected,
 }) => {
 	const trpcClient = useTRPCClient();
+	const { language, t } = useI18n();
 	const [selectedStoryId, setSelectedStoryId] = useState<number | null>(null);
 	const [isStarting, setIsStarting] = useState(false);
-	const [stories, setStories] = useState<StoryData[]>([]);
+	const [allStories, setStories] = useState<StoryData[]>([]);
 	const [isLoadingStories, setIsLoadingStories] = useState(false);
+	// The stories in the language of the page: the Storyteller tells them in it.
+	const stories = allStories.filter((s) => s.language === language);
 	const selectedStory = stories.find((s) => s.id === selectedStoryId);
 
 	useEffect(() => {
@@ -48,14 +52,14 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 				setStories(fetchedStories);
 			} catch (error) {
 				console.error('Failed to fetch stories:', error);
-				toast('Failed to load stories', X);
+				toast(t.stories.loadFailed, X);
 			} finally {
 				setIsLoadingStories(false);
 			}
 		};
 
 		fetchStories();
-	}, [isOpen, trpcClient]);
+	}, [isOpen, trpcClient, t]);
 
 	const handleStartStory = async () => {
 		if (!selectedStoryId) return;
@@ -65,14 +69,15 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 			await trpcClient.selectStory.mutate({
 				roomId,
 				storyId: selectedStoryId,
+				language,
 				userName,
 			});
-			toast('Story selected successfully', Check);
+			toast(t.stories.chosen, Check);
 			onStorySelected?.(selectedStoryId);
 			onClose();
 		} catch (error) {
 			const errorMessage =
-				error instanceof Error ? error.message : 'Failed to select story';
+				error instanceof Error ? error.message : t.stories.chooseFailed;
 			toast(errorMessage, X);
 		} finally {
 			setIsStarting(false);
@@ -83,9 +88,9 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 		<Dialog open={isOpen} onOpenChange={onClose}>
 			<DialogContent className="flex max-h-[85dvh] max-w-2xl flex-col gap-4 p-6 md:p-8">
 				<DialogHeader className="gap-1 pr-8">
-					<DialogTitle className="text-3xl">Choose a story</DialogTitle>
+					<DialogTitle className="text-3xl">{t.stories.title}</DialogTitle>
 					<DialogDescription className="text-soft">
-						Everyone in the room plays the same mystery.
+						{t.stories.description} {t.stories.told}
 					</DialogDescription>
 				</DialogHeader>
 
@@ -93,7 +98,7 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 					<div className="grid grid-cols-1 gap-3 py-1 md:grid-cols-2">
 						{isLoadingStories ? (
 							<div className="col-span-full py-8 text-center text-muted-foreground">
-								Loading stories...
+								{t.stories.loading}
 							</div>
 						) : (
 							stories.map((story) => (
@@ -130,7 +135,7 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 				{selectedStory && (
 					<div className="max-h-36 flex-none overflow-y-auto rounded-2xl border border-glass-edge bg-fishjam-blue-60/10 p-4">
 						<h4 className="mb-1.5 text-xs font-semibold tracking-[0.2em] text-lure uppercase">
-							The mystery
+							{t.stories.mystery}
 						</h4>
 						<p className="text-fishjam-grey-30">{selectedStory.front}</p>
 					</div>
@@ -143,13 +148,13 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 						onClick={onClose}
 						disabled={isStarting}
 					>
-						Cancel
+						{t.common.cancel}
 					</Button>
 					<LureButton
 						onClick={handleStartStory}
 						disabled={!selectedStoryId || isStarting}
 					>
-						{isStarting ? 'Selecting...' : 'Choose story'}
+						{isStarting ? t.stories.choosing : t.stories.choose}
 					</LureButton>
 				</div>
 			</DialogContent>

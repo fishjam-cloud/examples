@@ -1,6 +1,7 @@
 import * as fs from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import type { Language } from '@deep-sea-stories/common';
 import type { PeerOptions } from '@fishjam-cloud/js-server-sdk';
 import dotenv from 'dotenv';
 import z from 'zod';
@@ -29,9 +30,22 @@ export const configSchema = z.object({
 	GEMINI_MODEL: z.string().default('gemini-3.8-live'),
 });
 
-export const stories: Story[] = JSON.parse(
-	fs.readFileSync(join(__dirname, 'prompts', 'stories.json'), 'utf8'),
-);
+const readPrompt = (file: string) =>
+	fs.readFileSync(join(__dirname, 'prompts', file), 'utf8');
+
+const readStories = (file: string, language: Language): Story[] =>
+	(JSON.parse(readPrompt(file)) as Omit<Story, 'language'>[]).map((story) => ({
+		...story,
+		language,
+	}));
+
+// The same stories, with the same ids, in each language of the game.
+export const STORIES: Record<Language, Story[]> = {
+	en: readStories('stories.json', 'en'),
+	pl: readStories('stories.pl.json', 'pl'),
+};
+
+export const stories: Story[] = Object.values(STORIES).flat();
 
 export const CONFIG = configSchema.parse(process.env);
 
@@ -43,14 +57,32 @@ export const GEMINI_MODEL = CONFIG.GEMINI_MODEL;
 // took 1.13 s.
 export const GEMINI_END_OF_SPEECH_SILENCE_MS = 700;
 
-export const AGENT_INSTRUCTIONS_TEMPLATE = fs.readFileSync(
-	join(__dirname, 'prompts', 'instructions-template.md'),
-	'utf8',
-);
+// The Storyteller's instructions, written in the language it is to speak.
+export const AGENT_INSTRUCTIONS_TEMPLATES: Record<Language, string> = {
+	en: readPrompt('instructions-template.md'),
+	pl: readPrompt('instructions-template.pl.md'),
+};
 
-export const AGENT_CLIENT_TOOL_INSTRUCTIONS = fs.readFileSync(
-	join(__dirname, 'prompts', 'client-tool-instructions.md'),
-	'utf8',
+// What the game itself tells the Storyteller, in the language it speaks: to
+// introduce itself (the instructions say what to say then), and that time is up.
+export const STORYTELLER_CUES: Record<
+	Language,
+	{ introduce: string; timeExpired: string }
+> = {
+	en: {
+		introduce: 'introduce yourself',
+		timeExpired:
+			'IMPORTANT: The game time has expired. You must now: 1) Tell the players that time is up, 2) Evaluate how close they were to solving the riddle, 3) IMMEDIATELY call the endGame function to close the game session. Do not wait for player response - call endGame right after your message.',
+	},
+	pl: {
+		introduce: 'przedstaw się',
+		timeExpired:
+			'WAŻNE: Czas gry minął. Teraz musisz: 1) powiedzieć graczom, że czas się skończył, 2) ocenić, jak blisko byli rozwiązania zagadki, 3) NATYCHMIAST wywołać funkcję endGame, żeby zamknąć sesję gry. Nie czekaj na odpowiedź graczy: wywołaj endGame zaraz po swojej wiadomości.',
+	},
+};
+
+export const AGENT_CLIENT_TOOL_INSTRUCTIONS = readPrompt(
+	'client-tool-instructions.md',
 );
 
 export const FISHJAM_AGENT_OPTIONS: PeerOptions = {

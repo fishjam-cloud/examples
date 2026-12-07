@@ -7,7 +7,11 @@ import {
 	Modality,
 	type Session,
 } from '@google/genai';
-import { GEMINI_END_OF_SPEECH_SILENCE_MS, GEMINI_MODEL } from '../../config.js';
+import {
+	GEMINI_END_OF_SPEECH_SILENCE_MS,
+	GEMINI_MODEL,
+	STORYTELLER_CUES,
+} from '../../config.js';
 import { getInstructionsForStory } from '../../utils.js';
 import type { AgentConfig } from '../api.js';
 import type { SpeechCallbacks, VoiceAgentSession } from '../session.js';
@@ -85,6 +89,11 @@ export class GeminiSession implements VoiceAgentSession {
 		this.config = config;
 	}
 
+	// What the game tells it, in the language of its story.
+	private get cues() {
+		return STORYTELLER_CUES[this.config.story.language];
+	}
+
 	sendAudio(audio: Buffer) {
 		if (this.ending) return;
 		this.session?.sendRealtimeInput({
@@ -121,11 +130,7 @@ export class GeminiSession implements VoiceAgentSession {
 
 		console.log('Sending time expired message to agent...');
 		this.session.sendClientContent({
-			turns: [
-				{
-					text: 'IMPORTANT: The game time has expired. You must now: 1) Tell the players that time is up, 2) Evaluate how close they were to solving the riddle, 3) IMMEDIATELY call the endGame function to close the game session. Do not wait for player response - call endGame right after your message.',
-				},
-			],
+			turns: [{ text: this.cues.timeExpired }],
 			turnComplete: true,
 		});
 
@@ -203,11 +208,7 @@ export class GeminiSession implements VoiceAgentSession {
 		if (shouldRequestIntro) {
 			this.awaitingInitialGreeting = true;
 			this.session.sendClientContent({
-				turns: [
-					{
-						text: 'introduce yourself',
-					},
-				],
+				turns: [{ text: this.cues.introduce }],
 				turnComplete: true,
 			});
 		} else if (!this.awaitingInitialGreeting) {
