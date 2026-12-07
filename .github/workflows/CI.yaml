@@ -37,7 +37,8 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v5
         with:
-          node-version-file: ./deep-sea-stories/package.json
+          # As in the Dockerfiles (node:24-alpine): node-vad does not build on Node 26.
+          node-version: 24
           cache: yarn
           cache-dependency-path: ./deep-sea-stories/yarn.lock
 
