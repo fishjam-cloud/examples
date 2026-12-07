@@ -39,6 +39,13 @@ const rms = (audio: Buffer) => {
 	return samples ? Math.sqrt(sum / samples) : 0;
 };
 
+// Who else follows the conversation, message by message: what the players
+// asked the Storyteller (said or typed), and what it answered.
+export interface ConversationListener {
+	onPlayerMessage: (text: string) => void;
+	onStorytellerMessage: (text: string) => void;
+}
+
 // Between the players and the Storyteller. Of the players talking at once, the
 // first one to speak has the Storyteller's ear until they stop; the others are
 // not heard. It sends the Storyteller's voice back into the room, and tells the
@@ -54,6 +61,7 @@ export class AudioStreamingOrchestrator {
 	private roomId: RoomId;
 	private notifierService: NotifierService;
 	private getPlayerName: (peerId: PeerId) => string | undefined;
+	private listener: ConversationListener | undefined;
 	private vadTimeout: NodeJS.Timeout | null = null;
 
 	// Each player's latest audio, sent ahead of them when they are heard.
@@ -81,6 +89,7 @@ export class AudioStreamingOrchestrator {
 		notifierService: NotifierService,
 		roomId: RoomId,
 		getPlayerName: (peerId: PeerId) => string | undefined,
+		listener?: ConversationListener,
 	) {
 		this.voiceAgentSession = voiceAgentSession;
 		this.fishjamAgent = fishjamAgent;
@@ -89,6 +98,7 @@ export class AudioStreamingOrchestrator {
 		this.roomId = roomId;
 		this.notifierService = notifierService;
 		this.getPlayerName = getPlayerName;
+		this.listener = listener;
 
 		this.fishjamTrack = fishjamAgent.createTrack({
 			channels: 1,
@@ -141,6 +151,7 @@ export class AudioStreamingOrchestrator {
 	// A message typed by a player, for the Storyteller to answer.
 	askStoryteller(name: string, text: string) {
 		this.voiceAgentSession.sendText(`${name}: ${text}`);
+		this.listener?.onPlayerMessage(text);
 		this.questionEndedAt = Date.now();
 		this.startThinking();
 	}
@@ -375,6 +386,7 @@ export class AudioStreamingOrchestrator {
 						captionId: caption.id,
 						timestamp: Date.now(),
 					});
+					this.listener?.onPlayerMessage(text);
 					return;
 				}
 				this.notifierService.emitLive(this.roomId, {
@@ -398,6 +410,7 @@ export class AudioStreamingOrchestrator {
 						captionId: id,
 						timestamp: Date.now(),
 					});
+					this.listener?.onStorytellerMessage(text);
 					return;
 				}
 				this.notifierService.emitLive(this.roomId, {

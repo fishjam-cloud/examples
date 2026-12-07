@@ -7,6 +7,8 @@ export interface Story {
 	language: Language;
 	title: string;
 	front: string;
+	// What the players must explain.
+	question: string;
 	back: string;
 }
 

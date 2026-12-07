@@ -18,6 +18,7 @@ import { GameRoomFullError } from '../domain/errors.js';
 import { AudioStreamingOrchestrator } from '../service/audio-streaming-orchestrator.js';
 import type { NotifierService } from '../service/notifier.js';
 import type { Story } from '../types.js';
+import { FactLog } from './facts.js';
 import { GameSession } from './session.js';
 
 type Player = {
@@ -33,6 +34,7 @@ export class GameRoom {
 	private players: Map<PeerId, Player>;
 	private gameStarted: boolean = false;
 	private gameSession: GameSession | null = null;
+	private factLog: FactLog | null = null;
 	private voiceAgentApi: VoiceAgentApi;
 	private gameTimeoutId: NodeJS.Timeout | null = null;
 
@@ -165,12 +167,29 @@ export class GameRoom {
 		const { agent: fishjamAgent, agentId: fishjamAgentId } =
 			await this.createFishjamAgent();
 
+		const factLog = new FactLog(
+			this.story,
+			this.voiceAgentApi.createFactWriter(),
+			(fact, verdict) =>
+				this.notifierService.emitNotification(this.roomId, {
+					type: 'factLearned',
+					fact,
+					verdict,
+					timestamp: Date.now(),
+				}),
+		);
+		this.factLog = factLog;
+
 		const audioOrchestrator = new AudioStreamingOrchestrator(
 			voiceAgentSession,
 			fishjamAgent,
 			this.notifierService,
 			this.roomId,
 			(peerId) => this.getPlayerName(peerId),
+			{
+				onPlayerMessage: (text) => factLog.playerSaid(text),
+				onStorytellerMessage: (text) => factLog.storytellerSaid(text),
+			},
 		);
 
 		this.gameSession = new GameSession(
@@ -217,6 +236,8 @@ export class GameRoom {
 
 		const gameSession = this.gameSession;
 		this.gameSession = null;
+		this.factLog?.close();
+		this.factLog = null;
 
 		console.log('Stopping game room %s', this.roomId);
 		if (this.gameTimeoutId) {

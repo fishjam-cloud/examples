@@ -5,6 +5,7 @@ import { useI18n } from '@/contexts/Language';
 import { useLive } from '@/contexts/RoomEvents';
 import { useTRPCClient } from '@/contexts/trpc';
 import { useGameStatus } from '@/hooks/useGameStatus';
+import { useGuess } from '@/hooks/useGuess';
 import { cn } from '@/lib/utils';
 import AgentModeToggle from './AgentModeToggle';
 import AudioVisualizer from './AudioVisualizer';
@@ -50,6 +51,7 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 		narrator,
 	} = useGameStatus();
 	const { storyteller } = useLive();
+	const guess = useGuess();
 	const [isStoryPanelOpen, setIsStoryPanelOpen] = useState(false);
 	const [isCanceling, setIsCanceling] = useState(false);
 	const [isStarting, setIsStarting] = useState(false);
@@ -95,13 +97,23 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 				? copy.status.intro
 				: isAgentDeafened
 					? copy.status.deafened
-					: storyteller === 'thinking'
-						? copy.status.thinking
-						: storyteller === 'speaking'
-							? copy.status.speaking
-							: copy.status.listening;
+					: guess?.phase === 'guessing'
+						? guess.guesser === userName
+							? copy.status.youGuess
+							: copy.status.guessing(guess.guesser ?? t.common.aPlayer)
+						: guess?.phase === 'weighing'
+							? copy.status.weighing
+							: storyteller === 'thinking'
+								? copy.status.thinking
+								: storyteller === 'speaking'
+									? copy.status.speaking
+									: copy.status.listening;
+	// A guess keeps it thinking until its verdict begins, however long it takes.
 	const isThinking =
-		isGameActive && !isAgentDeafened && storyteller === 'thinking';
+		isGameActive &&
+		!isAgentDeafened &&
+		(storyteller === 'thinking' || guess?.phase === 'weighing');
+	const isGuessing = isGameActive && !isAgentDeafened && guess !== null;
 
 	const action = 'h-10 flex-1 md:h-12 md:w-full md:flex-none';
 
@@ -133,7 +145,13 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 				<p className="truncate font-display text-base md:text-xl md:whitespace-normal">
 					{storyTitle ?? copy.noStory}
 				</p>
-				<p className="truncate text-xs text-muted-foreground md:text-sm md:whitespace-normal">
+				<p
+					aria-live="polite"
+					className={cn(
+						'truncate text-xs md:text-sm md:whitespace-normal',
+						isGuessing ? 'font-semibold text-lure' : 'text-muted-foreground',
+					)}
+				>
 					{status}
 				</p>
 			</div>

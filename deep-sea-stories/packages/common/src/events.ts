@@ -52,6 +52,14 @@ export interface PlayerMessageEvent extends BaseEvent {
 	captionId?: string;
 }
 
+// What the crew has established: a yes or a no of the Storyteller, written
+// as a fact ("The man was a lighthouse keeper.").
+export interface FactLearnedEvent extends BaseEvent {
+	type: 'factLearned';
+	fact: string;
+	verdict: 'yes' | 'no';
+}
+
 export interface AiAgentMutedStatusChangedEvent extends BaseEvent {
 	type: 'aiAgentMutedStatusChanged';
 	muted: boolean;
@@ -93,6 +101,7 @@ export type RoomEvent =
 	| StorySelectedEvent
 	| TranscriptionEvent
 	| PlayerMessageEvent
+	| FactLearnedEvent
 	| AiAgentMutedStatusChangedEvent;
 
 export type LiveEvent = VADEvent | CaptionEvent | StorytellerStateEvent;

@@ -252,6 +252,19 @@
 	}
 }
 
+/* A fact the crew has just established lights up, then settles. */
+.fact-new {
+	animation: fact-new 2.4s ease-out;
+}
+
+@keyframes fact-new {
+	from {
+		border-color: var(--lure);
+		background-color: color-mix(in srgb, var(--lure) 16%, transparent);
+		box-shadow: 0 0 24px -6px var(--lure);
+	}
+}
+
 /* In the game room, with up to four videos playing, the sea holds still. */
 body:has([data-view="room"]) .abyss-ray {
 	display: none;
@@ -268,6 +281,7 @@ body:has([data-view="room"]) .abyss-snow {
 	.lure-think,
 	.angler-drift,
 	.thinking-dot,
+	.fact-new,
 	.live-caret::after {
 		animation: none;
 	}

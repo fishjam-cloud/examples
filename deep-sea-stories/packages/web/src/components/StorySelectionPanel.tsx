@@ -155,6 +155,9 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 							{t.stories.mystery}
 						</h4>
 						<p className="text-fishjam-grey-30">{selectedStory.front}</p>
+						<p className="mt-1.5 font-display text-lure">
+							{selectedStory.question}
+						</p>
 					</div>
 				)}
 

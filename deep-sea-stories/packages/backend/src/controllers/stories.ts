@@ -91,5 +91,6 @@ export const getStories = publicProcedure.query(() => {
 		language: s.language,
 		title: s.title,
 		front: s.front,
+		question: s.question,
 	}));
 });

@@ -2,6 +2,7 @@ import { usePeers } from '@fishjam-cloud/react-client';
 import type { FC } from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import EventNotifier from '@/components/EventNotifier';
+import FactsPanel from '@/components/FactsPanel';
 import PeerGrid from '@/components/PeerGrid';
 import RoomTopBar from '@/components/RoomTopBar';
 import StorytellerPanel from '@/components/StorytellerPanel';
@@ -12,8 +13,9 @@ export type GameViewProps = {
 };
 
 // The game room fills the screen and does not scroll: the top bar, then the
-// Storyteller beside the Logbook (one above the other on a phone), then the
-// players. Below 32rem of height (a phone on its side) the page scrolls.
+// Storyteller beside the Logbook (one above the other on a phone), and from
+// 1280px the crew's facts beside them, then the players. Below 32rem of
+// height (a phone on its side) the page scrolls.
 const GameView: FC<GameViewProps> = ({ roomId }) => {
 	const { remotePeers, localPeer } = usePeers<{ name: string }>();
 	const agentAudioRef = useRef<HTMLAudioElement>(null);
@@ -64,8 +66,9 @@ const GameView: FC<GameViewProps> = ({ roomId }) => {
 					<EventNotifier
 						roomId={roomId}
 						userName={userName}
-						className="h-[clamp(12rem,32dvh,17rem)] md:h-auto md:min-w-0 md:flex-1"
+						className="h-[clamp(15rem,42dvh,24rem)] md:h-auto md:min-w-0 md:flex-1"
 					/>
+					<FactsPanel className="xl:w-72 2xl:w-80" />
 				</div>
 
 				<PeerGrid

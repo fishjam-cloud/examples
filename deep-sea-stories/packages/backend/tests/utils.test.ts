@@ -13,6 +13,7 @@ describe('Stories Service', () => {
 				language,
 				title: 'Test Story',
 				front: 'Test front story',
+				question: 'Test question',
 				back: 'Test back story',
 			};
 
@@ -23,6 +24,10 @@ describe('Stories Service', () => {
 			assert(
 				instructions.includes(testStory.front),
 				'Should include front story content',
+			);
+			assert(
+				instructions.includes(testStory.question),
+				'Should include the question',
 			);
 			assert(
 				instructions.includes(testStory.back),
@@ -38,7 +43,7 @@ describe('Stories Service', () => {
 		test(`the instructions carry the manner of ${narrator}`, () => {
 			for (const language of LANGUAGES) {
 				const instructions = getInstructionsForStory(
-					{ id: 1, language, title: 'T', front: 'F', back: 'B' },
+					{ id: 1, language, title: 'T', front: 'F', question: 'Q', back: 'B' },
 					narrator,
 				);
 				assert(
@@ -59,8 +64,22 @@ describe('Stories Service', () => {
 			language: 'pl',
 			title: 'Test',
 			front: 'Front',
+			question: 'Pytanie',
 			back: 'Back',
 		});
 		assert(instructions.includes('Macie 30 minut.'));
+	});
+
+	test('a story goes into the instructions as written, not HTML-escaped', () => {
+		const back = `He hadn't eaten "albatross" & <knew> it.`;
+		const instructions = getInstructionsForStory({
+			id: 999,
+			language: 'en',
+			title: 'Test',
+			front: 'Front',
+			question: 'Why?',
+			back,
+		});
+		assert(instructions.includes(back));
 	});
 });

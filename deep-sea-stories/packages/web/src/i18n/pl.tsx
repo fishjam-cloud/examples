@@ -96,6 +96,9 @@ export const pl: Messages = {
 			thinking: 'Myśli…',
 			speaking: 'Mówi',
 			listening: 'Słucha: pytajcie o tak lub nie',
+			guessing: (name: string) => `${name} zgaduje…`,
+			youGuess: 'Zgadujesz…',
+			weighing: 'Ocenia próbę…',
 		},
 		chooseStory: 'Wybierz historię',
 		changeStory: 'Zmień historię',
@@ -176,9 +179,34 @@ export const pl: Messages = {
 		deafened: 'Nasłuch wyłączony: narrator was nie słyszy',
 		listening: 'Narrator słucha',
 		thinking: 'Narrator myśli',
+		weighing: 'Narrator ocenia próbę…',
 		crewOnly: 'tylko załoga',
 		typed: 'Napisane',
-		verdicts: { yes: 'tak', no: 'nie', irrelevant: 'bez znaczenia' },
+		verdicts: {
+			yes: 'tak',
+			no: 'nie',
+			irrelevant: 'bez znaczenia',
+			correct: 'zgadza się',
+			close: 'blisko',
+			wrong: 'pudło',
+		},
+		guessStamp: 'próba',
+		guessHint: (
+			<>
+				Znacie odpowiedź? Powiedzcie {guess}
+				<span className="max-md:hidden"> i opowiedzcie, co się stało.</span>
+			</>
+		),
+		guessInWriting: 'Zgadnij na piśmie',
+		guessPrefix: 'Zgaduję: ',
+		tabs: { log: 'Dziennik', facts: 'Fakty' },
+		facts: {
+			title: 'Fakty',
+			subtitle: 'Co załoga już ustaliła',
+			empty:
+				'Na razie brak faktów. Każde „tak” albo „nie” narratora trafi tu jako fakt.',
+			unseen: 'Nowe fakty',
+		},
 		ask: 'Zapytaj narratora',
 		message: 'Wiadomość do załogi',
 		placeholders: {
@@ -244,6 +272,7 @@ export const pl: Messages = {
 			'Zwracajcie uwagę na nietypowe szczegóły',
 			'Kwestionujcie własne założenia',
 			'Grajcie razem: różne punkty widzenia pomagają',
+			'Każde „tak” i „nie” narratora trafia do faktów: zajrzyjcie tam, zanim zgadniecie',
 		],
 	},
 
