@@ -28,6 +28,11 @@ export const configSchema = z.object({
 	// answered first (about 0.8 s after a question ends, against 1.0 to 1.1 s)
 	// and kept to the verdict, where gemini-4-live added hints.
 	GEMINI_MODEL: z.string().default('gemini-3.8-live'),
+	// The text model that writes the crew's facts from the Storyteller's yes
+	// and no answers. Measured in December 2026 on Polish and English
+	// questions: gemini-3.5-flash-lite wrote each in about 0.5 s;
+	// gemini-3.8-flash took 2 to 5 s, and once ran past the 8 s limit.
+	GEMINI_FACTS_MODEL: z.string().default('gemini-3.5-flash-lite'),
 });
 
 const readPrompt = (file: string) =>
@@ -50,6 +55,8 @@ export const stories: Story[] = Object.values(STORIES).flat();
 export const CONFIG = configSchema.parse(process.env);
 
 export const GEMINI_MODEL = CONFIG.GEMINI_MODEL;
+
+export const GEMINI_FACTS_MODEL = CONFIG.GEMINI_FACTS_MODEL;
 
 // How long a pause ends a question (Gemini's own end-of-speech detection, at
 // high sensitivity). Measured: 500 ms answered in 0.87 s on average but now and
@@ -151,6 +158,9 @@ export const GEMINI_CLIENT_OPTIONS = {
 	project: CONFIG.GOOGLE_CLOUD_PROJECT,
 	location: CONFIG.GOOGLE_CLOUD_LOCATION,
 };
+
+// How a fact is written from a question and its answer (agent/gemini/facts.ts).
+export const FACT_TEMPLATE = readPrompt('fact-template.md');
 
 export const AGENT_CLIENT_TOOL_INSTRUCTIONS = readPrompt(
 	'client-tool-instructions.md',

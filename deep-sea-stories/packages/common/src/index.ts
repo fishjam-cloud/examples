@@ -13,9 +13,11 @@ export {
 export type {
 	AgentEvent,
 	CaptionEvent,
+	FactLearnedEvent,
 	LiveEvent,
 	PlayerMessageEvent,
 	RoomEvent,
 	StorytellerState,
 } from './events.js';
+export { isGuess, VERDICTS, type Verdict, verdictOf } from './speech.js';
 export type { StoryData } from './types.js';

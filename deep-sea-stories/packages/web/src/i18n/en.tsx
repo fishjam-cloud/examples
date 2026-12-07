@@ -86,6 +86,9 @@ export const en = {
 			thinking: 'Thinking…',
 			speaking: 'Speaking',
 			listening: 'Listening: ask yes-or-no questions',
+			guessing: (name: string) => `${name} is guessing…`,
+			youGuess: 'You are guessing…',
+			weighing: 'Weighing the guess…',
 		},
 		chooseStory: 'Choose a story',
 		changeStory: 'Change the story',
@@ -167,9 +170,35 @@ export const en = {
 		deafened: "Deafened: the Storyteller can't hear you",
 		listening: 'The Storyteller is listening',
 		thinking: 'The Storyteller is thinking',
+		weighing: 'The Storyteller is weighing the guess…',
 		crewOnly: 'crew only',
 		typed: 'Typed',
-		verdicts: { yes: 'yes', no: 'no', irrelevant: 'irrelevant' },
+		verdicts: {
+			yes: 'yes',
+			no: 'no',
+			irrelevant: 'irrelevant',
+			correct: 'correct',
+			close: 'close',
+			wrong: 'wrong',
+		},
+		guessStamp: 'guess',
+		// On a phone, only how to start a guess.
+		guessHint: (
+			<>
+				Know the answer? Say {guess}
+				<span className="max-md:hidden"> and tell what happened.</span>
+			</>
+		),
+		guessInWriting: 'Guess in writing',
+		guessPrefix: "I'm guessing now: ",
+		tabs: { log: 'Logbook', facts: 'Facts' },
+		facts: {
+			title: 'Facts',
+			subtitle: 'What the crew has established so far',
+			empty:
+				'No facts yet. Every yes or no from the Storyteller becomes a fact here.',
+			unseen: 'New facts',
+		},
 		ask: 'Ask the Storyteller',
 		message: 'Message your crew',
 		placeholders: {
@@ -236,6 +265,7 @@ export const en = {
 			'Pay attention to unusual details',
 			'Question your assumptions',
 			'Work together – sharing different perspectives helps',
+			'Every yes or no from the Storyteller lands in Facts: read them before you guess',
 		],
 	},
 

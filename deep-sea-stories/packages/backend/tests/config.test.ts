@@ -35,6 +35,10 @@ describe('Configuration', () => {
 				`Story ${index} front should not be empty`,
 			);
 			assert(story.back.length > 0, `Story ${index} back should not be empty`);
+			assert(
+				typeof story.question === 'string' && story.question.trim().length > 0,
+				`Story ${story.id} (${story.language}) should ask a question`,
+			);
 		});
 	});
 
@@ -79,6 +83,10 @@ describe('Configuration', () => {
 			assert(
 				template.includes('{{ BACK }}'),
 				`Template (${language}) should contain {{ BACK }} placeholder`,
+			);
+			assert(
+				template.includes('{{ QUESTION }}'),
+				`Template (${language}) should contain {{ QUESTION }} placeholder`,
 			);
 		}
 	});

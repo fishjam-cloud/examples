@@ -1,7 +1,15 @@
-import { MESSAGE_MAX_LENGTH, type RoomEvent } from '@deep-sea-stories/common';
+import {
+	isGuess,
+	MESSAGE_MAX_LENGTH,
+	type RoomEvent,
+	type Verdict,
+	verdictOf,
+} from '@deep-sea-stories/common';
 import {
 	BookCheck,
 	BookText,
+	ChevronDown,
+	CircleHelp,
 	CircleX,
 	EarOff,
 	Headphones,
@@ -10,8 +18,8 @@ import {
 	LogOut,
 	type LucideIcon,
 	OctagonMinus,
-	ScrollText,
 	SendHorizontal,
+	Target,
 	Users,
 } from 'lucide-react';
 import {
@@ -26,9 +34,13 @@ import {
 import { useI18n } from '@/contexts/Language';
 import { useLive, useRoomEvents } from '@/contexts/RoomEvents';
 import { useTRPCClient } from '@/contexts/trpc';
+import { useFacts } from '@/hooks/useFacts';
 import { useGameStatus } from '@/hooks/useGameStatus';
+import { useGuess } from '@/hooks/useGuess';
 import { useStories } from '@/hooks/useStories';
 import { cn } from '@/lib/utils';
+import FactsList from './FactsList';
+import { FactCount } from './FactsPanel';
 import LureButton from './LureButton';
 import { waterButton } from './styles';
 import { toast } from './toast';
@@ -77,29 +89,22 @@ const Name: FC<PropsWithChildren> = ({ children }) => (
 );
 
 // The Storyteller starts every answer with its verdict, in the language of
-// its story: shown as a stamp, in the language of the page.
-const verdictStyles = {
+// its story: shown as a stamp, in the language of the page. A guess gets a
+// verdict of its own, louder than a yes or a no.
+const verdictStyles: Record<Verdict, string> = {
 	yes: 'border-lure/50 bg-lure/15 text-lure',
 	no: 'border-destructive/50 bg-destructive/15 text-destructive',
 	irrelevant: 'border-glass-edge bg-fishjam-blue-60/10 text-muted-foreground',
-} as const;
-
-type Verdict = keyof typeof verdictStyles;
-
-const verdictWords: Record<string, Verdict> = {
-	yes: 'yes',
-	no: 'no',
-	irrelevant: 'irrelevant',
-	tak: 'yes',
-	nie: 'no',
-	'bez znaczenia': 'irrelevant',
+	correct: 'border-lure bg-lure text-fishjam-almost-black',
+	close: 'border-biolume/60 bg-biolume/20 text-biolume',
+	wrong: 'border-destructive bg-destructive/30 text-foreground',
 };
 
-const verdictOf = (text: string): Verdict | undefined => {
-	const match =
-		/^[^\p{L}]*(yes|no|irrelevant|tak|nie|bez znaczenia)(?!\p{L})/iu.exec(text);
-	return match ? verdictWords[match[1].toLowerCase()] : undefined;
-};
+const isGuessVerdict = (verdict: Verdict | undefined) =>
+	verdict === 'correct' || verdict === 'close' || verdict === 'wrong';
+
+const stamp =
+	'rounded-full border px-2 py-px text-[10px] font-semibold tracking-[0.15em] uppercase';
 
 type MessageProps = {
 	who: 'storyteller' | 'self' | 'player';
@@ -108,14 +113,25 @@ type MessageProps = {
 	// Absent while the words are still being spoken.
 	timestamp?: number;
 	note?: ReactNode;
+	// A player's guess at the solution.
+	guess?: boolean;
 };
 
 // One message: the Storyteller's and other players' on the left, yours on the
-// right. While it is being spoken, a caret follows the words.
-const Message: FC<MessageProps> = ({ who, name, text, timestamp, note }) => {
+// right. While it is being spoken, a caret follows the words. A guess, and the
+// Storyteller's verdict on it, glow with the lure.
+const Message: FC<MessageProps> = ({
+	who,
+	name,
+	text,
+	timestamp,
+	note,
+	guess,
+}) => {
 	const { t } = useI18n();
 	const verdict = who === 'storyteller' ? verdictOf(text) : undefined;
 	const live = timestamp === undefined;
+	const glows = guess || isGuessVerdict(verdict);
 
 	return (
 		<div className={cn('flex', who === 'self' ? 'justify-end pl-10' : 'pr-10')}>
@@ -127,6 +143,8 @@ const Message: FC<MessageProps> = ({ who, name, text, timestamp, note }) => {
 					who === 'player' &&
 						'rounded-tl-md border border-glass-edge bg-fishjam-blue-60/10',
 					who === 'self' && 'rounded-tr-md bg-fishjam-blue-60/25',
+					guess && 'border border-lure/70 bg-lure/10',
+					glows && 'shadow-[0_0_28px_-10px_var(--lure)]',
 				)}
 			>
 				<div className="mb-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
@@ -139,13 +157,19 @@ const Message: FC<MessageProps> = ({ who, name, text, timestamp, note }) => {
 					>
 						{name}
 					</span>
-					{verdict && (
+					{guess && (
 						<span
 							className={cn(
-								'rounded-full border px-2 py-px text-[10px] font-semibold tracking-[0.15em] uppercase',
-								verdictStyles[verdict],
+								stamp,
+								'inline-flex items-center gap-1 border-lure bg-lure/20 text-lure',
 							)}
 						>
+							<Target className="size-3" aria-hidden />
+							{t.logbook.guessStamp}
+						</span>
+					)}
+					{verdict && (
+						<span className={cn(stamp, verdictStyles[verdict])}>
 							{t.logbook.verdicts[verdict]}
 						</span>
 					)}
@@ -170,7 +194,8 @@ const Message: FC<MessageProps> = ({ who, name, text, timestamp, note }) => {
 	);
 };
 
-const Thinking: FC<{ label: string }> = ({ label }) => (
+// The Storyteller working on an answer; on a guess, it says so.
+const Thinking: FC<{ label: string; shown?: boolean }> = ({ label, shown }) => (
 	<div className="flex pr-10">
 		<output
 			aria-label={label}
@@ -179,8 +204,33 @@ const Thinking: FC<{ label: string }> = ({ label }) => (
 			<span className="thinking-dot size-1.5 rounded-full bg-lure" />
 			<span className="thinking-dot size-1.5 rounded-full bg-lure" />
 			<span className="thinking-dot size-1.5 rounded-full bg-lure" />
+			{shown && <span className="ml-2 text-sm text-lure">{label}</span>}
 		</output>
 	</div>
+);
+
+const Tab: FC<
+	PropsWithChildren<{
+		selected: boolean;
+		controls: string;
+		onSelect: () => void;
+	}>
+> = ({ selected, controls, onSelect, children }) => (
+	<button
+		type="button"
+		role="tab"
+		aria-selected={selected}
+		aria-controls={controls}
+		onClick={onSelect}
+		className={cn(
+			'flex items-center gap-1.5 border-b-2 pb-0.5 font-display text-base transition-colors md:text-lg',
+			selected
+				? 'border-lure text-foreground'
+				: 'border-transparent text-muted-foreground hover:text-foreground',
+		)}
+	>
+		{children}
+	</button>
 );
 
 // How a player's message came: typed, or for the crew only (spoken, it
@@ -202,8 +252,10 @@ const ViaNote: FC<{ via: 'voice' | 'text' | 'crew' }> = ({ via }) => {
 
 // The Logbook: the whole conversation with the Storyteller, live (what each
 // player says, its answers in step with its voice) and the game around it.
-// Below it, a message can be typed: to the Storyteller while it listens, to
-// the crew while it is deafened or between games.
+// Above it, pinned, the mystery and the question to answer, with how to
+// guess. Below it, a message can be typed: to the Storyteller while it
+// listens, to the crew while it is deafened or between games. Below 1280px
+// the crew's facts are a second tab; wider, a panel of their own (FactsPanel).
 const EventNotifier: FC<EventNotifierProps> = ({
 	roomId,
 	userName,
@@ -225,17 +277,44 @@ const EventNotifier: FC<EventNotifierProps> = ({
 	const story = useStories().find(
 		(s) => s.id === storyId && s.language === storyLanguage,
 	);
+	const facts = useFacts();
+	const guess = useGuess();
 	const viewportRef = useRef<HTMLDivElement>(null);
+	const inputRef = useRef<HTMLInputElement>(null);
 	const stickToBottom = useRef(true);
 	const [showMystery, setShowMystery] = useState(
 		() => window.matchMedia('(min-width: 768px)').matches,
 	);
+	const [tab, setTab] = useState<'log' | 'facts'>('log');
 	const [draft, setDraft] = useState('');
 	const [isSending, setIsSending] = useState(false);
 
+	// Facts that came in while the conversation was open are news; those from
+	// before the page opened are not.
+	const [factsSeenAt, setFactsSeenAt] = useState(Date.now);
+	useEffect(() => {
+		if (tab === 'facts') return () => setFactsSeenAt(Date.now());
+	}, [tab]);
+	const unseenFacts =
+		tab === 'log' && facts.some((fact) => fact.timestamp > factsSeenAt);
+
+	const isWeighing = guess?.phase === 'weighing';
 	const isThinking =
-		isGameActive && !isAgentDeafened && storyteller === 'thinking';
+		isGameActive &&
+		!isAgentDeafened &&
+		(storyteller === 'thinking' || isWeighing);
 	const toStoryteller = isGameActive && !isAgentDeafened;
+
+	// Puts "I'm guessing now: " in the box, to type the rest.
+	const guessInWriting = () => {
+		const prefix = copy.guessPrefix;
+		setDraft((text) => (isGuess(text) ? text : `${prefix}${text.trimStart()}`));
+		const input = inputRef.current;
+		input?.focus();
+		requestAnimationFrame(() =>
+			input?.setSelectionRange(input.value.length, input.value.length),
+		);
+	};
 
 	const entries = events.flatMap((event, index): ReactNode[] => {
 		const key = `${event.type}-${event.timestamp}-${index}`;
@@ -261,6 +340,7 @@ const EventNotifier: FC<EventNotifierProps> = ({
 						text={event.text}
 						timestamp={event.timestamp}
 						note={<ViaNote via={event.via} />}
+						guess={event.via !== 'crew' && isGuess(event.text)}
 					/>,
 				];
 			}
@@ -338,6 +418,7 @@ const EventNotifier: FC<EventNotifierProps> = ({
 							: (caption.name ?? t.common.aPlayer)
 				}
 				text={caption.text}
+				guess={caption.speaker === 'player' && isGuess(caption.text)}
 			/>
 		);
 	});
@@ -392,36 +473,93 @@ const EventNotifier: FC<EventNotifierProps> = ({
 			aria-label={copy.title}
 			className={cn('panel flex min-h-0 flex-col overflow-hidden', className)}
 		>
-			<header className="flex flex-none items-center justify-between gap-2 px-4 pt-2.5 pb-1 md:px-5 md:pt-4">
-				<h2 className="font-display text-base md:text-lg">{copy.title}</h2>
-				{story && (
-					<Button
-						variant="ghost"
-						size="sm"
+			<header className="flex flex-none items-center gap-4 px-4 pt-2.5 pb-1.5 md:px-5 md:pt-4">
+				<div
+					role="tablist"
+					aria-label={copy.title}
+					className="flex gap-4 xl:hidden"
+				>
+					<Tab
+						selected={tab === 'log'}
+						controls="logbook-log"
+						onSelect={() => setTab('log')}
+					>
+						{copy.tabs.log}
+					</Tab>
+					<Tab
+						selected={tab === 'facts'}
+						controls="logbook-facts"
+						onSelect={() => setTab('facts')}
+					>
+						{copy.tabs.facts}
+						<FactCount count={facts.length} unseen={unseenFacts} />
+						{unseenFacts && (
+							<span className="sr-only">{copy.facts.unseen}</span>
+						)}
+					</Tab>
+				</div>
+				<h2 className="hidden font-display text-lg xl:block">{copy.title}</h2>
+			</header>
+
+			{story && (
+				<div className="mx-3 mb-2 flex-none rounded-2xl border border-lure/25 bg-lure/5 px-3 py-2 md:mx-4">
+					<button
+						type="button"
 						aria-expanded={showMystery}
 						aria-controls="logbook-mystery"
 						onClick={() => setShowMystery((shown) => !shown)}
-						className="h-7 gap-1.5 px-2 text-xs text-muted-foreground hover:bg-fishjam-blue-60/20 hover:text-foreground"
+						className="flex w-full min-w-0 items-center gap-1.5 text-left text-[10px] font-semibold tracking-[0.2em] text-lure uppercase md:text-xs"
 					>
-						<ScrollText className="size-3.5" aria-hidden />
-						{copy.mystery}
-					</Button>
-				)}
-			</header>
-
-			{story && showMystery && (
-				<div
-					id="logbook-mystery"
-					className="mx-3 mb-2 max-h-28 flex-none overflow-y-auto rounded-2xl border border-lure/25 bg-lure/5 px-3 py-2 md:mx-4"
-				>
-					<p className="text-[10px] font-semibold tracking-[0.2em] text-lure uppercase md:text-xs">
-						{copy.mystery} · {story.title}
+						<span className="truncate">
+							{copy.mystery} · {story.title}
+						</span>
+						<ChevronDown
+							className={cn(
+								'size-3.5 flex-none transition-transform',
+								showMystery && 'rotate-180',
+							)}
+							aria-hidden
+						/>
+					</button>
+					{showMystery && (
+						<p
+							id="logbook-mystery"
+							className="mt-1 max-h-16 overflow-y-auto text-sm text-fishjam-grey-30 md:max-h-24"
+						>
+							{story.front}
+						</p>
+					)}
+					<p className="mt-1.5 flex gap-1.5 font-display text-sm leading-snug text-foreground md:text-lg">
+						<CircleHelp
+							className="mt-0.5 size-4 flex-none text-lure md:mt-1"
+							aria-hidden
+						/>
+						<span className="line-clamp-2 md:line-clamp-none">
+							{story.question}
+						</span>
 					</p>
-					<p className="mt-1 text-sm text-fishjam-grey-30">{story.front}</p>
+					<div className="mt-1 flex items-center justify-between gap-x-3 text-[11px] text-muted-foreground md:text-xs">
+						<span className="min-w-0">{copy.guessHint}</span>
+						{toStoryteller && (
+							<button
+								type="button"
+								onClick={guessInWriting}
+								className="inline-flex flex-none items-center gap-1 rounded-full border border-lure/50 px-2 py-0.5 font-semibold text-lure transition-colors hover:bg-lure/15"
+							>
+								<Target className="size-3" aria-hidden />
+								{copy.guessInWriting}
+							</button>
+						)}
+					</div>
 				</div>
 			)}
 
-			<ScrollArea viewportRef={viewportRef} className="min-h-0 flex-1">
+			<ScrollArea
+				id="logbook-log"
+				role="tabpanel"
+				viewportRef={viewportRef}
+				className={cn('min-h-0 flex-1', tab === 'facts' && 'hidden xl:block')}
+			>
 				{isEmpty ? (
 					<p className="px-6 py-6 text-center text-sm text-muted-foreground">
 						{copy.empty}
@@ -430,16 +568,30 @@ const EventNotifier: FC<EventNotifierProps> = ({
 					<div className="flex flex-col gap-1.5 px-2 pb-3 md:px-3">
 						{entries}
 						{liveEntries}
-						{isThinking && <Thinking label={copy.thinking} />}
+						{isThinking && (
+							<Thinking
+								label={isWeighing ? copy.weighing : copy.thinking}
+								shown={isWeighing}
+							/>
+						)}
 					</div>
 				)}
 			</ScrollArea>
+
+			{tab === 'facts' && (
+				<FactsList
+					facts={facts}
+					className="flex-1 xl:hidden"
+					id="logbook-facts"
+				/>
+			)}
 
 			<form
 				onSubmit={send}
 				className="flex flex-none items-center gap-2 border-t border-glass-edge p-2 md:p-3"
 			>
 				<Input
+					ref={inputRef}
 					value={draft}
 					onChange={(event) => setDraft(event.target.value)}
 					maxLength={MESSAGE_MAX_LENGTH}
