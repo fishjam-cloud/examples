@@ -1,12 +1,8 @@
 import { GAME_TIME_LIMIT_SECONDS } from '@deep-sea-stories/common';
 import { Clock } from 'lucide-react';
 import { type FC, useEffect, useState } from 'react';
-import { useAgentEvents } from '@/hooks/useAgentEvents';
+import { useGameStatus } from '@/hooks/useGameStatus';
 import { cn } from '@/lib/utils';
-
-type GameTimerProps = {
-	roomId: string;
-};
 
 const formatDuration = (seconds: number): string => {
 	const hours = Math.floor(seconds / 3600);
@@ -19,56 +15,30 @@ const formatDuration = (seconds: number): string => {
 	return `${minutes}:${secs.toString().padStart(2, '0')}`;
 };
 
-const GameTimer: FC<GameTimerProps> = ({ roomId }) => {
-	const events = useAgentEvents(roomId);
-	const [gameStartTime, setGameStartTime] = useState<number | null>(null);
+const remainingSince = (startedAt: number) =>
+	Math.max(
+		GAME_TIME_LIMIT_SECONDS - Math.floor((Date.now() - startedAt) / 1000),
+		0,
+	);
+
+// Time left in the running game; nothing between games.
+const GameTimer: FC = () => {
+	const { gameStartedAt } = useGameStatus();
 	const [remainingTime, setRemainingTime] = useState(GAME_TIME_LIMIT_SECONDS);
 
 	useEffect(() => {
-		const reversedEvents = [...events].reverse();
-		const lastGameEndedIndex = reversedEvents.findIndex(
-			(event) => event.type === 'gameEnded',
+		if (!gameStartedAt) return;
+
+		setRemainingTime(remainingSince(gameStartedAt));
+		const interval = setInterval(
+			() => setRemainingTime(remainingSince(gameStartedAt)),
+			1000,
 		);
-
-		if (lastGameEndedIndex !== -1) {
-			const startIndex = events.length - lastGameEndedIndex;
-			const currentGameEvents = events.slice(startIndex);
-			const gameStartEvent = currentGameEvents.find(
-				(event) => event.type === 'gameStarted',
-			);
-
-			if (!gameStartEvent) {
-				setGameStartTime(null);
-				setRemainingTime(GAME_TIME_LIMIT_SECONDS);
-				return;
-			}
-		}
-
-		const startIndex =
-			lastGameEndedIndex === -1 ? 0 : events.length - lastGameEndedIndex;
-		const currentGameEvents = events.slice(startIndex);
-		const gameStartEvent = currentGameEvents.find(
-			(event) => event.type === 'gameStarted',
-		);
-
-		if (gameStartEvent && !gameStartTime) {
-			setGameStartTime(gameStartEvent.timestamp);
-		}
-	}, [events, gameStartTime]);
-
-	useEffect(() => {
-		if (!gameStartTime) return;
-
-		const interval = setInterval(() => {
-			const elapsed = Math.floor((Date.now() - gameStartTime) / 1000);
-			const remaining = Math.max(GAME_TIME_LIMIT_SECONDS - elapsed, 0);
-			setRemainingTime(remaining);
-		}, 1000);
 
 		return () => clearInterval(interval);
-	}, [gameStartTime]);
+	}, [gameStartedAt]);
 
-	if (!gameStartTime) return null;
+	if (!gameStartedAt) return null;
 
 	// The last minute burns coral.
 	return (

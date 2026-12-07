@@ -1,3 +1,4 @@
+import { MESSAGE_MAX_LENGTH } from '@deep-sea-stories/common';
 import z from 'zod';
 
 export const getRoomInputSchema = z.object({ roomId: z.string() });
@@ -24,4 +25,10 @@ export const stopGameInputSchema = z.object({
 export const voiceAgentMuteInputSchema = z.object({
 	roomId: z.string(),
 	muted: z.boolean(),
+});
+
+export const postMessageInputSchema = z.object({
+	roomId: z.string(),
+	userName: z.string().trim().min(1).max(64),
+	text: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH),
 });

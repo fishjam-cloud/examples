@@ -118,6 +118,25 @@ export class GameRoom {
 		return this.players.get(peerId)?.name;
 	}
 
+	// A message typed in the Logbook. While a game runs and the Storyteller
+	// listens, it is a question for the Storyteller; otherwise (no game, or
+	// the Storyteller deafened) it is for the crew only.
+	postMessage(name: string, text: string) {
+		const session = this.gameSession;
+		const toStoryteller = session !== null && !session.isAiAgentMut();
+
+		this.notifierService.emitNotification(this.roomId, {
+			type: 'playerMessage',
+			name,
+			text,
+			via: toStoryteller ? 'text' : 'crew',
+			timestamp: Date.now(),
+		});
+		if (toStoryteller) session.askStoryteller(name, text);
+
+		return { toStoryteller };
+	}
+
 	async startGame() {
 		if (!this.story) {
 			console.warn(
@@ -138,13 +157,6 @@ export class GameRoom {
 			story: this.story,
 			onEndGame: () => this.stopGame(true),
 			gameTimeLimitSeconds: GAME_TIME_LIMIT_SECONDS,
-			onTranscription: (transcription) => {
-				this.notifierService.emitNotification(this.roomId, {
-					type: 'transcription',
-					text: transcription,
-					timestamp: Date.now(),
-				});
-			},
 			onReadyForPlayerInput: () => {
 				this.gameSession?.setAiAgentMuted(false);
 			},
@@ -158,6 +170,7 @@ export class GameRoom {
 			fishjamAgent,
 			this.notifierService,
 			this.roomId,
+			(peerId) => this.getPlayerName(peerId),
 		);
 
 		this.gameSession = new GameSession(

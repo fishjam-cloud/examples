@@ -1,19 +1,20 @@
 import { EventEmitter } from 'node:events';
-import type { AgentEvent } from '@deep-sea-stories/common';
+import type { LiveEvent, RoomEvent } from '@deep-sea-stories/common';
 import { FishjamWSNotifier, type RoomId } from '@fishjam-cloud/js-server-sdk';
 import { roomService } from './room.js';
 
 export class NotifierService extends EventEmitter {
 	private fishjamNotifier: FishjamWSNotifier | null = null;
-	private eventHistories: Map<
-		string,
-		Array<{ id: number; event: AgentEvent }>
-	> = new Map();
+	private eventHistories: Map<string, Array<{ id: number; event: RoomEvent }>> =
+		new Map();
 	private nextEventIdPerRoom: Map<RoomId, number> = new Map();
-	private readonly MAX_HISTORY = 100;
+	// A long game is a few hundred messages; live events are not kept.
+	private readonly MAX_HISTORY = 500;
 
 	constructor(fishjamId: string, managementToken: string) {
 		super();
+		// Every open subscription listens here: a few per player, in every room.
+		this.setMaxListeners(1000);
 
 		this.fishjamNotifier = new FishjamWSNotifier(
 			{
@@ -33,7 +34,8 @@ export class NotifierService extends EventEmitter {
 		this.setupEventHandlers();
 	}
 
-	emitNotification(roomId: RoomId, event: AgentEvent) {
+	// An event the room keeps: a page that joins later replays it.
+	emitNotification(roomId: RoomId, event: RoomEvent) {
 		const eventId = this.nextEventIdPerRoom.get(roomId) || 1;
 		this.nextEventIdPerRoom.set(roomId, eventId + 1);
 
@@ -48,10 +50,16 @@ export class NotifierService extends EventEmitter {
 		this.emit('notification', roomId, event, eventId);
 	}
 
+	// An event of the moment (who is talking, words as they are spoken): sent to
+	// whoever is connected now, without an id, and not kept.
+	emitLive(roomId: RoomId, event: LiveEvent) {
+		this.emit('notification', roomId, event, null);
+	}
+
 	getEventHistory(
 		roomId: string,
 		since?: number,
-	): Array<{ id: number; event: AgentEvent }> {
+	): Array<{ id: number; event: RoomEvent }> {
 		const history = this.eventHistories.get(roomId) || [];
 		if (since === undefined) {
 			return [...history];

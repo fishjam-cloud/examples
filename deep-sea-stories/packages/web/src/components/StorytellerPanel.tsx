@@ -1,6 +1,7 @@
 import { Check, CircleX } from 'lucide-react';
 import type { FC } from 'react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
+import { useLive } from '@/contexts/RoomEvents';
 import { useTRPCClient } from '@/contexts/trpc';
 import { useGameStatus } from '@/hooks/useGameStatus';
 import { cn } from '@/lib/utils';
@@ -37,16 +38,18 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 	className,
 }) => {
 	const trpc = useTRPCClient();
-	const { isStorySelected, isGameActive, storyTitle, isAgentDeafened } =
-		useGameStatus(roomId);
+	const {
+		isStorySelected,
+		isGameActive,
+		storyTitle,
+		isAgentDeafened,
+		isIntroduction,
+	} = useGameStatus();
+	const { storyteller } = useLive();
 	const [isStoryPanelOpen, setIsStoryPanelOpen] = useState(false);
 	const [isCanceling, setIsCanceling] = useState(false);
 	const [isStarting, setIsStarting] = useState(false);
 	const lureRef = useRef<HTMLDivElement>(null);
-
-	useEffect(() => {
-		void trpc.getStories.query();
-	}, [trpc]);
 
 	const handleStartGame = async () => {
 		setIsStarting(true);
@@ -84,9 +87,17 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 		? 'Choose a story to begin'
 		: !isGameActive
 			? 'Start when your crew is ready'
-			: isAgentDeafened
-				? "Deafened: it can't hear you"
-				: 'Listening: ask yes-or-no questions';
+			: isIntroduction
+				? 'Telling the mystery…'
+				: isAgentDeafened
+					? "Deafened: it can't hear you"
+					: storyteller === 'thinking'
+						? 'Thinking…'
+						: storyteller === 'speaking'
+							? 'Speaking'
+							: 'Listening: ask yes-or-no questions';
+	const isThinking =
+		isGameActive && !isAgentDeafened && storyteller === 'thinking';
 
 	const action = 'h-10 flex-1 md:h-12 md:w-full md:flex-none';
 
@@ -104,6 +115,7 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 				<Lure
 					ref={lureRef}
 					withStalk
+					thinking={isThinking}
 					className="size-9 md:size-[clamp(1.75rem,55cqh,4rem)]"
 				/>
 			</div>
@@ -122,7 +134,7 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 			</div>
 
 			<div className="empty:hidden md:absolute md:top-4 md:left-4">
-				<GameTimer roomId={roomId} />
+				<GameTimer />
 			</div>
 
 			<AgentModeToggle roomId={roomId} className="md:order-4" />
