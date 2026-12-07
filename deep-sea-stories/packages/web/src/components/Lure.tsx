@@ -7,11 +7,18 @@ type LureProps = {
 	// every animation frame without a render.
 	ref?: Ref<HTMLDivElement>;
 	withStalk?: boolean;
+	// Dims and pulses slowly while the Storyteller works out an answer.
+	thinking?: boolean;
 };
 
 // The anglerfish's lure: the Storyteller's sign and the one warm light in the
 // game. It breathes while waiting; its glow follows --level.
-export const Lure: FC<LureProps> = ({ className, ref, withStalk = false }) => (
+export const Lure: FC<LureProps> = ({
+	className,
+	ref,
+	withStalk = false,
+	thinking = false,
+}) => (
 	<div
 		ref={ref}
 		aria-hidden
@@ -41,7 +48,12 @@ export const Lure: FC<LureProps> = ({ className, ref, withStalk = false }) => (
 					'radial-gradient(circle, color-mix(in srgb, var(--lure) 55%, transparent) 0%, color-mix(in srgb, var(--lure) 18%, transparent) 30%, transparent 62%)',
 			}}
 		/>
-		<div className="lure-breathe relative size-full">
+		<div
+			className={cn(
+				'relative size-full',
+				thinking ? 'lure-think' : 'lure-breathe',
+			)}
+		>
 			<div
 				className="size-full rounded-full"
 				style={{

@@ -1,13 +1,14 @@
-import type { AgentEvent } from '@deep-sea-stories/common';
-import { useAgentEvents } from './useAgentEvents';
+import type { RoomEvent } from '@deep-sea-stories/common';
+import { useRoomEvents } from '@/contexts/RoomEvents';
 
-type StorySelected = Extract<AgentEvent, { type: 'storySelected' }>;
-type AgentMuted = Extract<AgentEvent, { type: 'aiAgentMutedStatusChanged' }>;
+type StorySelected = Extract<RoomEvent, { type: 'storySelected' }>;
+type GameStarted = Extract<RoomEvent, { type: 'gameStarted' }>;
+type AgentMuted = Extract<RoomEvent, { type: 'aiAgentMutedStatusChanged' }>;
 
 // Where the current game stands, read from the room's events: the events since
 // the last game ended tell whether a story is chosen and the game running.
-export const useGameStatus = (roomId: string) => {
-	const events = useAgentEvents(roomId);
+export const useGameStatus = () => {
+	const events = useRoomEvents();
 
 	const reversedEvents = [...events].reverse();
 	const lastGameEndedIndex = reversedEvents.findIndex(
@@ -18,18 +19,35 @@ export const useGameStatus = (roomId: string) => {
 	const isStorySelected = currentGameEvents.some(
 		(event) => event.type === 'storySelected',
 	);
-	const isGameActive = currentGameEvents.some(
-		(event) => event.type === 'gameStarted',
+	const gameStarted = currentGameEvents.find(
+		(event): event is GameStarted => event.type === 'gameStarted',
 	);
+	const isGameActive = gameStarted !== undefined;
 
-	const storyTitle = currentGameEvents.findLast(
+	const story = currentGameEvents.findLast(
 		(event): event is StorySelected => event.type === 'storySelected',
-	)?.storyTitle;
-	const isAgentDeafened =
-		events.findLast(
-			(event): event is AgentMuted =>
-				event.type === 'aiAgentMutedStatusChanged',
-		)?.muted ?? false;
+	);
+	const lastMuted = currentGameEvents.findLast(
+		(event): event is AgentMuted => event.type === 'aiAgentMutedStatusChanged',
+	);
+	const isAgentDeafened = lastMuted?.muted ?? false;
+	// The server deafens it for the introduction, just before the game starts,
+	// and lets it hear once the introduction has been told.
+	const isIntroduction =
+		isGameActive &&
+		isAgentDeafened &&
+		lastMuted !== undefined &&
+		gameStarted !== undefined &&
+		currentGameEvents.indexOf(lastMuted) <
+			currentGameEvents.indexOf(gameStarted);
 
-	return { isStorySelected, isGameActive, storyTitle, isAgentDeafened };
+	return {
+		isStorySelected,
+		isGameActive,
+		gameStartedAt: gameStarted?.timestamp ?? null,
+		storyId: story?.storyId,
+		storyTitle: story?.storyTitle,
+		isAgentDeafened,
+		isIntroduction,
+	};
 };

@@ -1,3 +1,4 @@
+import { postMessage } from './controllers/chat.js';
 import { Notifications, getEvents } from './controllers/notifications.js';
 import { createPeer } from './controllers/peers.js';
 import { createRoom } from './controllers/rooms.js';
@@ -20,6 +21,7 @@ export const appRouter = router({
 	Notifications,
 	getEvents,
 	muteVoiceAgent,
+	postMessage,
 });
 
 export type AppRouter = typeof appRouter;

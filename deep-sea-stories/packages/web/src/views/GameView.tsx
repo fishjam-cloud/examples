@@ -5,6 +5,7 @@ import EventNotifier from '@/components/EventNotifier';
 import PeerGrid from '@/components/PeerGrid';
 import RoomTopBar from '@/components/RoomTopBar';
 import StorytellerPanel from '@/components/StorytellerPanel';
+import { RoomEventsProvider } from '@/contexts/RoomEvents';
 
 export type GameViewProps = {
 	roomId: string;
@@ -44,37 +45,40 @@ const GameView: FC<GameViewProps> = ({ roomId }) => {
 	const playerCount = (localPeer ? 1 : 0) + displayedPeers.length;
 
 	return (
-		<div
-			data-view="room"
-			className="flex h-dvh min-h-[32rem] w-full flex-col gap-2 py-2 md:gap-3 md:py-4"
-		>
-			<RoomTopBar roomId={roomId} playerCount={playerCount} />
+		<RoomEventsProvider roomId={roomId}>
+			<div
+				data-view="room"
+				className="flex h-dvh min-h-[32rem] w-full flex-col gap-2 py-2 md:gap-3 md:py-4"
+			>
+				<RoomTopBar roomId={roomId} playerCount={playerCount} />
 
-			<div className="flex flex-none flex-col gap-2 md:min-h-0 md:flex-1 md:flex-row md:gap-3">
-				<StorytellerPanel
+				<div className="flex flex-none flex-col gap-2 md:min-h-0 md:flex-1 md:flex-row md:gap-3">
+					<StorytellerPanel
+						roomId={roomId}
+						userName={userName}
+						agentStream={agentPeer?.tracks[0]?.stream}
+						volume={volume}
+						onVolumeChange={setVolume}
+						className="md:w-64 lg:w-80"
+					/>
+					<EventNotifier
+						roomId={roomId}
+						userName={userName}
+						className="h-[clamp(12rem,32dvh,17rem)] md:h-auto md:min-w-0 md:flex-1"
+					/>
+				</div>
+
+				<PeerGrid
 					roomId={roomId}
-					userName={userName}
-					agentStream={agentPeer?.tracks[0]?.stream}
-					volume={volume}
-					onVolumeChange={setVolume}
-					className="md:w-64 lg:w-80"
+					localPeer={localPeer}
+					displayedPeers={displayedPeers}
+					className="min-h-0 flex-1 md:h-[38dvh] md:flex-none lg:h-[clamp(12rem,36dvh,22rem)]"
 				/>
-				<EventNotifier
-					roomId={roomId}
-					className="h-[clamp(6rem,20dvh,9rem)] md:h-auto md:min-w-0 md:flex-1"
-				/>
+
+				{/* biome-ignore lint/a11y/useMediaCaption: Peer audio feed from WebRTC doesn't have captions */}
+				<audio ref={agentAudioRef} autoPlay playsInline title={'Agent audio'} />
 			</div>
-
-			<PeerGrid
-				roomId={roomId}
-				localPeer={localPeer}
-				displayedPeers={displayedPeers}
-				className="min-h-0 flex-1 md:h-[38dvh] md:flex-none lg:h-[clamp(12rem,36dvh,22rem)]"
-			/>
-
-			{/* biome-ignore lint/a11y/useMediaCaption: Peer audio feed from WebRTC doesn't have captions */}
-			<audio ref={agentAudioRef} autoPlay playsInline title={'Agent audio'} />
-		</div>
+		</RoomEventsProvider>
 	);
 };
 export default GameView;

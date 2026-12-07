@@ -46,6 +46,9 @@ export const Notifications = publicProcedure
 			},
 		)) {
 			if (emittedRoomId !== roomId) continue;
-			yield tracked(eventId.toString(), event as AgentEvent);
+			// Live events have no id: a client that reconnects does not ask for them.
+			yield eventId === null
+				? (event as AgentEvent)
+				: tracked(eventId.toString(), event as AgentEvent);
 		}
 	});

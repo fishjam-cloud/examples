@@ -54,6 +54,11 @@ export class GameSession {
 		return this.isAiAgentMuted;
 	}
 
+	// A message typed by a player, for the Storyteller to answer.
+	askStoryteller(name: string, text: string) {
+		this.audioOrchestrator.askStoryteller(name, text);
+	}
+
 	async startGame() {
 		await this.audioOrchestrator.start();
 	}

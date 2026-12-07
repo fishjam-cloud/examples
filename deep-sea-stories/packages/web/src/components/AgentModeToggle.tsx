@@ -1,7 +1,7 @@
 import { Check, CircleX, EarOff, Headphones } from 'lucide-react';
-import { type FC, useEffect, useState } from 'react';
+import { type FC, useState } from 'react';
 import { useTRPCClient } from '@/contexts/trpc';
-import { useAgentEvents } from '@/hooks/useAgentEvents';
+import { useGameStatus } from '@/hooks/useGameStatus';
 import { cn } from '@/lib/utils';
 import { waterButton } from './styles';
 import { toast } from './toast';
@@ -14,26 +14,12 @@ type AgentModeToggleProps = {
 
 const AgentModeToggle: FC<AgentModeToggleProps> = ({ roomId, className }) => {
 	const trpcClient = useTRPCClient();
-	const events = useAgentEvents(roomId);
-	const [isAiMuted, setIsAiMuted] = useState(false);
+	const {
+		isGameActive,
+		isAgentDeafened: isAiMuted,
+		isIntroduction,
+	} = useGameStatus();
 	const [isMutating, setIsMutating] = useState(false);
-	const [isGameActive, setIsGameActive] = useState(false);
-
-	useEffect(() => {
-		const gameStartedEvents = events.filter((e) => e.type === 'gameStarted');
-		const gameEndedEvents = events.filter((e) => e.type === 'gameEnded');
-
-		const isActive = gameStartedEvents.length > gameEndedEvents.length;
-		setIsGameActive(isActive);
-
-		const lastMuteEvent = events
-			.filter((e) => e.type === 'aiAgentMutedStatusChanged')
-			.pop();
-
-		if (lastMuteEvent && lastMuteEvent.type === 'aiAgentMutedStatusChanged') {
-			setIsAiMuted(lastMuteEvent.muted);
-		}
-	}, [events]);
 
 	const toggleAiMute = async () => {
 		setIsMutating(true);
@@ -57,21 +43,29 @@ const AgentModeToggle: FC<AgentModeToggleProps> = ({ roomId, className }) => {
 		return null;
 	}
 
-	// An icon on a phone, a labelled button from 768px.
-	const label = isAiMuted ? 'Undeafen Agent' : 'Deafen Agent';
+	// An icon on a phone, a labelled button from 768px. During the
+	// introduction it is deaf on purpose, and hears once it has been told.
+	const label = isIntroduction
+		? 'Listens after the intro'
+		: isAiMuted
+			? 'Undeafen Agent'
+			: 'Deafen Agent';
 	const Icon = isAiMuted ? Headphones : EarOff;
 
 	return (
 		<Button
 			onClick={toggleAiMute}
-			disabled={isMutating}
+			disabled={isMutating || isIntroduction}
 			variant="outline"
 			size="sm"
 			aria-label={label}
+			title={isIntroduction ? label : undefined}
 			className={cn(
 				waterButton,
 				'h-9 w-9 px-0 md:h-10 md:w-full md:px-4',
-				isAiMuted && 'border-destructive/60 text-destructive',
+				isAiMuted &&
+					!isIntroduction &&
+					'border-destructive/60 text-destructive',
 				className,
 			)}
 		>

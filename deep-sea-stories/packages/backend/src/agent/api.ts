@@ -5,7 +5,7 @@ export interface AgentConfig {
 	story: Story;
 	onEndGame: () => Promise<void>;
 	gameTimeLimitSeconds: number;
-	onTranscription: (transcription: string) => void;
+	// The introduction has been heard to its end: players may speak.
 	onReadyForPlayerInput?: () => void;
 }
 

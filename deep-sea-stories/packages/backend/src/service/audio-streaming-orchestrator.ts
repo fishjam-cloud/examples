@@ -1,3 +1,5 @@
+import { randomUUID } from 'node:crypto';
+import type { StorytellerState } from '@deep-sea-stories/common';
 import type {
 	AgentTrack,
 	FishjamAgent,
@@ -6,26 +8,79 @@ import type {
 } from '@fishjam-cloud/js-server-sdk';
 import VAD, { type VADData } from 'node-vad';
 import type { VoiceAgentSession } from '../agent/session.js';
-import { VAD_DEBOUNCE_MS } from '../config.js';
+import { PRE_ROLL_MS, VAD_DEBOUNCE_MS } from '../config.js';
 import type { NotifierService } from './notifier.js';
 
+// Players' audio: 16 kHz, 16-bit mono.
+const BYTES_PER_MS = (16_000 * 2) / 1000;
+
+// Between questions the Storyteller hears silence, never a cut-off stream:
+// Gemini knows a question is over only by the pause after it.
+const SILENCE_INTERVAL_MS = 100;
+const SILENCE = Buffer.alloc(SILENCE_INTERVAL_MS * BYTES_PER_MS);
+
+// A question is over for the "thinking" sign after this much quiet, once the
+// player has talked for at least MIN_QUESTION_MS (a cough is not a question).
+// Gemini itself waits a little longer (GEMINI_END_OF_SPEECH_SILENCE_MS).
+const QUESTION_PAUSE_MS = 300;
+const MIN_QUESTION_MS = 300;
+// Louder than this (RMS of 16-bit samples, about -40 dBFS) is a voice.
+const VOICE_RMS = 330;
+// The Storyteller stops "thinking" after this long without an answer.
+const THINKING_TIMEOUT_MS = 5000;
+
+const rms = (audio: Buffer) => {
+	let sum = 0;
+	const samples = Math.floor(audio.length / 2);
+	for (let i = 0; i < samples; i++) {
+		const sample = audio.readInt16LE(i * 2);
+		sum += sample * sample;
+	}
+	return samples ? Math.sqrt(sum / samples) : 0;
+};
+
+// Between the players and the Storyteller. Of the players talking at once, the
+// first one to speak has the Storyteller's ear until they stop; the others are
+// not heard. It sends the Storyteller's voice back into the room, and tells the
+// room what is being said and what the Storyteller is doing.
 export class AudioStreamingOrchestrator {
 	readonly voiceAgentSession: VoiceAgentSession;
 	private fishjamAgent: FishjamAgent;
 	private fishjamTrack: AgentTrack;
 	private vadStreams: Map<PeerId, NodeJS.ReadWriteStream>;
 	private activeSpeaker: PeerId | null;
-	private outputInterval?: NodeJS.Timeout | null;
+	private silenceInterval: NodeJS.Timeout | null = null;
 	private isInputMuted: boolean = false;
 	private roomId: RoomId;
 	private notifierService: NotifierService;
+	private getPlayerName: (peerId: PeerId) => string | undefined;
 	private vadTimeout: NodeJS.Timeout | null = null;
+
+	// Each player's latest audio, sent ahead of them when they are heard.
+	private preRoll = new Map<PeerId, Buffer[]>();
+	// The player heard last: the words Gemini transcribes are theirs.
+	private lastSpeaker: PeerId | null = null;
+
+	// The player with the ear, by loudness: when this stretch of talk began and
+	// when they last made a sound.
+	private voiceStartedAt: number | null = null;
+	private voiceLastAt = 0;
+	// When the last question ended, to log how long the answer took.
+	private questionEndedAt: number | null = null;
+
+	private state: StorytellerState = 'listening';
+	private thinkingTimer: NodeJS.Timeout | null = null;
+
+	// The utterances being captioned now: a player's and the Storyteller's.
+	private playerCaption: { id: string; name: string } | null = null;
+	private agentCaptionId: string | null = null;
 
 	constructor(
 		voiceAgentSession: VoiceAgentSession,
 		fishjamAgent: FishjamAgent,
 		notifierService: NotifierService,
 		roomId: RoomId,
+		getPlayerName: (peerId: PeerId) => string | undefined,
 	) {
 		this.voiceAgentSession = voiceAgentSession;
 		this.fishjamAgent = fishjamAgent;
@@ -33,6 +88,7 @@ export class AudioStreamingOrchestrator {
 		this.activeSpeaker = null;
 		this.roomId = roomId;
 		this.notifierService = notifierService;
+		this.getPlayerName = getPlayerName;
 
 		this.fishjamTrack = fishjamAgent.createTrack({
 			channels: 1,
@@ -41,6 +97,7 @@ export class AudioStreamingOrchestrator {
 		});
 
 		this.setupAudioPipelines();
+		this.setupSpeechCaptions();
 	}
 
 	addPeer(peerId: PeerId) {
@@ -56,65 +113,74 @@ export class AudioStreamingOrchestrator {
 			vadStream.unpipe();
 			this.vadStreams.delete(peerId);
 		}
+		this.preRoll.delete(peerId);
 
 		if (this.activeSpeaker === peerId) {
 			console.log(
 				`[Orchestrator] Active speaker ${peerId} left, releasing floor`,
 			);
-			this.activeSpeaker = null;
-
-			this.notifierService.emitNotification(this.roomId, {
-				type: 'VAD',
-				peerId: null,
-				timestamp: Date.now(),
-			});
-		}
-
-		if (this.vadStreams.size === 0) {
-			if (this.outputInterval) {
-				clearInterval(this.outputInterval);
-				this.outputInterval = null;
-			}
-			console.log(
-				'[Orchestrator] Cleared silence keep-alive interval (no connected peers)',
-			);
+			this.releaseFloor();
 		}
 	}
 
 	setMuted(muted: boolean): void {
 		this.isInputMuted = muted;
+		// Nobody is heard while it is deaf, so nobody holds the floor.
+		if (muted && this.activeSpeaker) {
+			if (this.vadTimeout) {
+				clearTimeout(this.vadTimeout);
+				this.vadTimeout = null;
+			}
+			this.releaseFloor();
+		}
 		console.log(
 			`[Orchestrator] User audio input to AI is now ${muted ? 'blocked' : 'enabled'}`,
 		);
 	}
 
+	// A message typed by a player, for the Storyteller to answer.
+	askStoryteller(name: string, text: string) {
+		this.voiceAgentSession.sendText(`${name}: ${text}`);
+		this.questionEndedAt = Date.now();
+		this.startThinking();
+	}
+
 	async start() {
 		await this.voiceAgentSession.open();
+		this.silenceInterval = setInterval(
+			() => this.onSilenceTick(),
+			SILENCE_INTERVAL_MS,
+		);
 	}
 
 	async shutdown(wait: boolean = false) {
+		if (this.silenceInterval) {
+			clearInterval(this.silenceInterval);
+			this.silenceInterval = null;
+		}
+		if (this.thinkingTimer) {
+			clearTimeout(this.thinkingTimer);
+			this.thinkingTimer = null;
+		}
+
 		await this.voiceAgentSession.close(wait);
 
 		for (const vadStream of this.vadStreams.values()) {
 			vadStream.unpipe();
 		}
 		this.vadStreams.clear();
-
-		if (this.outputInterval) {
-			clearInterval(this.outputInterval);
-			this.outputInterval = null;
-		}
+		this.preRoll.clear();
 
 		if (this.fishjamAgent) {
 			this.fishjamAgent.removeAllListeners('trackData');
 			this.fishjamAgent.deleteTrack(this.fishjamTrack.id);
 		}
 
-		this.endVAD();
 		if (this.vadTimeout) {
 			clearTimeout(this.vadTimeout);
 			this.vadTimeout = null;
 		}
+		if (this.activeSpeaker) this.releaseFloor();
 
 		console.log('[Orchestrator] Cleaned up all resources');
 	}
@@ -127,47 +193,42 @@ export class AudioStreamingOrchestrator {
 		});
 
 		vadStream.on('data', (vadData: VADData) => {
-			const { speech } = vadData;
+			const { speech, audioData } = vadData;
 
-			if (speech.state && this.activeSpeaker === null) {
-				this.startVAD(peerId);
+			if (speech.state && this.activeSpeaker === null && !this.isInputMuted) {
+				this.takeFloor(peerId);
 				console.log(
 					`[Orchestrator] Active speaker set to peer ${peerId} (speech started)`,
 				);
 			}
 
-			const isActiveSpeaker = this.activeSpeaker === peerId;
-
-			if (!speech.state && this.activeSpeaker === peerId) {
-				console.log(
-					`[Orchestrator] Active speaker ${peerId} is now silent (speech ended after ${speech.duration}ms), releasing floor`,
-				);
-				this.endVAD();
+			if (this.activeSpeaker !== peerId) {
+				this.remember(peerId, audioData);
+				return;
 			}
 
-			if (isActiveSpeaker && this.vadTimeout) {
+			if (this.vadTimeout) {
 				clearTimeout(this.vadTimeout);
 				this.vadTimeout = null;
 			}
 
-			if (!isActiveSpeaker || this.isInputMuted) {
-				return;
-			}
+			this.sendToAgent(audioData);
+			this.followVoice(audioData);
 
-			try {
-				this.voiceAgentSession.sendAudio(vadData.audioData);
-			} catch (error) {
-				console.error(
-					`[Orchestrator] Error sending audio to AI voice agent for peer ${peerId}:`,
-					error,
+			if (!speech.state) {
+				console.log(
+					`[Orchestrator] Active speaker ${peerId} is now silent (speech ended after ${speech.duration}ms), releasing floor`,
 				);
+				this.releaseFloor();
+				return;
 			}
 
 			if (speech.end) return;
 
+			// Their audio stopped arriving altogether (a muted microphone).
 			this.vadTimeout = setTimeout(() => {
 				this.vadTimeout = null;
-				this.endVAD();
+				if (this.activeSpeaker === peerId) this.releaseFloor();
 			}, VAD_DEBOUNCE_MS);
 		});
 
@@ -185,22 +246,177 @@ export class AudioStreamingOrchestrator {
 		});
 	}
 
-	private startVAD(peerId: PeerId) {
-		this.activeSpeaker = peerId;
+	private sendToAgent(audio: Buffer) {
+		if (this.isInputMuted) return;
+		try {
+			this.voiceAgentSession.sendAudio(audio);
+		} catch (error) {
+			console.error(
+				'[Orchestrator] Error sending audio to AI voice agent:',
+				error,
+			);
+		}
+	}
 
-		this.notifierService.emitNotification(this.roomId, {
+	private onSilenceTick() {
+		this.checkQuestionEnded();
+		if (this.activeSpeaker !== null || this.vadStreams.size === 0) return;
+		this.sendToAgent(SILENCE);
+	}
+
+	private remember(peerId: PeerId, audio: Buffer) {
+		const chunks = this.preRoll.get(peerId) ?? [];
+		chunks.push(audio);
+		let bytes = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
+		while (
+			chunks.length > 1 &&
+			bytes - chunks[0].length >= PRE_ROLL_MS * BYTES_PER_MS
+		) {
+			bytes -= chunks[0].length;
+			chunks.shift();
+		}
+		this.preRoll.set(peerId, chunks);
+	}
+
+	private takeFloor(peerId: PeerId) {
+		this.activeSpeaker = peerId;
+		this.lastSpeaker = peerId;
+		this.voiceStartedAt = null;
+
+		// What they said just before they were heard: the start of the question.
+		for (const chunk of this.preRoll.get(peerId) ?? []) {
+			this.sendToAgent(chunk);
+		}
+		this.preRoll.delete(peerId);
+
+		this.notifierService.emitLive(this.roomId, {
 			type: 'VAD',
 			peerId: peerId,
 			timestamp: Date.now(),
 		});
 	}
 
-	private endVAD() {
+	private releaseFloor() {
+		this.checkQuestionEnded(true);
 		this.activeSpeaker = null;
-		this.notifierService.emitNotification(this.roomId, {
+		this.notifierService.emitLive(this.roomId, {
 			type: 'VAD',
 			peerId: null,
 			timestamp: Date.now(),
+		});
+	}
+
+	// Follows the voice of the player with the ear: talking again after the
+	// Storyteller started "thinking" means the question was not over.
+	private followVoice(audio: Buffer) {
+		if (rms(audio) < VOICE_RMS) {
+			this.checkQuestionEnded();
+			return;
+		}
+		const now = Date.now();
+		this.voiceStartedAt ??= now;
+		this.voiceLastAt = now;
+		if (this.state === 'thinking') this.setState('listening');
+	}
+
+	private checkQuestionEnded(force = false) {
+		if (this.voiceStartedAt === null) return;
+		const quietFor = Date.now() - this.voiceLastAt;
+		if (!force && quietFor < QUESTION_PAUSE_MS) return;
+
+		const spokeFor = this.voiceLastAt - this.voiceStartedAt;
+		this.voiceStartedAt = null;
+		if (spokeFor < MIN_QUESTION_MS || this.isInputMuted) return;
+
+		this.questionEndedAt = this.voiceLastAt;
+		this.startThinking();
+	}
+
+	private startThinking() {
+		if (this.state === 'speaking') return;
+		this.setState('thinking');
+		this.thinkingTimer = setTimeout(() => {
+			this.thinkingTimer = null;
+			if (this.state === 'thinking') this.setState('listening');
+		}, THINKING_TIMEOUT_MS);
+	}
+
+	private setState(state: StorytellerState) {
+		if (this.thinkingTimer && state !== 'thinking') {
+			clearTimeout(this.thinkingTimer);
+			this.thinkingTimer = null;
+		}
+		if (this.state === state) return;
+		this.state = state;
+		this.notifierService.emitLive(this.roomId, {
+			type: 'storytellerState',
+			state,
+			timestamp: Date.now(),
+		});
+	}
+
+	private setupSpeechCaptions(): void {
+		this.voiceAgentSession.registerSpeechCallbacks({
+			onPlayerSpeech: (text, final) => {
+				// The words of one utterance keep the name of who began it.
+				const name =
+					(this.lastSpeaker && this.getPlayerName(this.lastSpeaker)) ??
+					'A player';
+				this.playerCaption ??= { id: randomUUID(), name };
+				const caption = this.playerCaption;
+
+				if (final) {
+					this.playerCaption = null;
+					this.notifierService.emitNotification(this.roomId, {
+						type: 'playerMessage',
+						name: caption.name,
+						text,
+						via: 'voice',
+						captionId: caption.id,
+						timestamp: Date.now(),
+					});
+					return;
+				}
+				this.notifierService.emitLive(this.roomId, {
+					type: 'caption',
+					id: caption.id,
+					speaker: 'player',
+					name: caption.name,
+					text,
+					timestamp: Date.now(),
+				});
+			},
+			onAgentSpeech: (text, final) => {
+				this.agentCaptionId ??= randomUUID();
+				const id = this.agentCaptionId;
+
+				if (final) {
+					this.agentCaptionId = null;
+					this.notifierService.emitNotification(this.roomId, {
+						type: 'transcription',
+						text,
+						captionId: id,
+						timestamp: Date.now(),
+					});
+					return;
+				}
+				this.notifierService.emitLive(this.roomId, {
+					type: 'caption',
+					id,
+					speaker: 'storyteller',
+					text,
+					timestamp: Date.now(),
+				});
+			},
+			onAgentSpeaking: (speaking) => {
+				if (speaking && this.questionEndedAt !== null) {
+					console.log(
+						`[Latency] The Storyteller answered ${Date.now() - this.questionEndedAt} ms after the question ended`,
+					);
+					this.questionEndedAt = null;
+				}
+				this.setState(speaking ? 'speaking' : 'listening');
+			},
 		});
 	}
 
