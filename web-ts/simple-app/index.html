@@ -205,15 +205,83 @@
     <!-- The look of the Fishjam site: a cream header band, a light blue band
          below it, and white cards on it. -->
     <div class="min-h-screen bg-fishjam-blue-20">
-      <header class="bg-fishjam-yellow-20 px-4 pt-12 pb-10 text-center">
-        <h1 class="mb-2 text-3xl leading-snug font-medium">
-          Simple Fishjam client
-        </h1>
-        <p class="mx-auto max-w-xl text-muted-foreground">
-          A test bench for the TypeScript client: connect and break the
-          connection, send a canvas, a camera or your screen, and see what the
-          other peers send.
-        </p>
+      <header class="bg-fishjam-yellow-20 pb-12">
+        <!-- The top bar of the Fishjam site (fishjam.io): the logo, then links
+             to the docs and to this example's code. It lines up with the
+             cards below. -->
+        <nav
+          class="mx-auto flex min-h-18 w-[min(100%-32px,1040px)] items-center justify-between gap-4"
+        >
+          <a
+            href="https://fishjam.io"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <img
+              src="/src/assets/fishjam-logo.svg"
+              alt="Fishjam"
+              width="117"
+              height="32"
+              class="block h-8 w-[117px]"
+            />
+          </a>
+          <div class="flex gap-1">
+            <a
+              href="https://fishjam.io/docs/tutorials/typescript-quick-start"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-medium text-foreground transition-colors hover:bg-fishjam-yellow-30 focus-visible:bg-fishjam-yellow-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Docs
+              <svg
+                class="size-4 flex-none"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 7h10v10" />
+                <path d="M7 17 17 7" />
+              </svg>
+            </a>
+            <a
+              href="https://github.com/fishjam-cloud/examples/tree/main/web-ts/simple-app"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-medium text-foreground transition-colors hover:bg-fishjam-yellow-30 focus-visible:bg-fishjam-yellow-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              GitHub
+              <svg
+                class="size-4 flex-none"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 7h10v10" />
+                <path d="M7 17 17 7" />
+              </svg>
+            </a>
+          </div>
+        </nav>
+        <div class="mt-8 flex flex-col items-center gap-3 px-4 text-center">
+          <span class="fjx-tag fjx-tag--lg">TypeScript SDK example</span>
+          <h1 class="text-3xl leading-snug font-medium sm:text-4xl">
+            Simple Fishjam client
+          </h1>
+          <p class="max-w-xl text-muted-foreground">
+            A test bench for the TypeScript client: connect and break the
+            connection, send a canvas, a camera or your screen, and see what the
+            other peers send.
+          </p>
+        </div>
       </header>
 
       <!-- Cards marked show-if-connected are hidden until you connect. They

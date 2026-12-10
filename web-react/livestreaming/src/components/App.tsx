@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { FishjamCtxProvider } from "./FishjamContext";
+import { FishjamNav } from "./FishjamNav";
 import { Header } from "./Header";
 import LivestreamStreamer from "./LivestreamStreamer";
 import LivestreamViewer from "./LivestreamViewer";
@@ -13,7 +14,9 @@ export const App = () => {
       {/* Bands of the Fishjam site: cream behind the header, light blue behind
           the cards, which drop their border on a tint. */}
       <div className="min-h-screen bg-fishjam-blue-20">
-        <header className="bg-fishjam-yellow-20 px-4 pt-12 pb-10 sm:px-8">
+        <header className="bg-fishjam-yellow-20 pb-12">
+          {/* The bar lines up with the cards: the same width and padding. */}
+          <FishjamNav className="mx-auto max-w-7xl px-4 sm:px-8" />
           <Header />
         </header>
 

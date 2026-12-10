@@ -5,6 +5,8 @@ import {
 } from "@fishjam-cloud/react-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { FishjamNav } from "./FishjamNav";
+
 type ChatMessage = {
   timestamp: number;
   sender: string;
@@ -121,8 +123,12 @@ export const App = () => {
   const page = (card: React.ReactNode) => (
     <div className="demo-page">
       <header className="demo-header">
-        <h1>Fishjam Chat</h1>
-        <p>Text messages between peers, sent over Fishjam data channels.</p>
+        <FishjamNav />
+        <div className="demo-hero">
+          <span className="fjx-tag fjx-tag--lg">React SDK example</span>
+          <h1>Fishjam Chat</h1>
+          <p>Text messages between peers, sent over Fishjam data channels.</p>
+        </div>
       </header>
       <main className="demo-main">{card}</main>
     </div>

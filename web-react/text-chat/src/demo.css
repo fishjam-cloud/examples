@@ -9,23 +9,90 @@
   background: var(--colors-fishjam-blue-20);
 }
 
+/* The header band: a top bar as on fishjam.io (the logo, then links to the
+   docs and to this example's code), and the title under it. */
 .demo-header {
-  padding: 48px 16px 40px;
+  padding: 0 16px 48px;
   background: var(--colors-fishjam-yellow-20);
   text-align: center;
 }
 
+.demo-nav {
+  display: flex;
+  width: min(100%, 720px);
+  min-height: 72px;
+  margin: 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.demo-nav-logo {
+  display: flex;
+  flex: none;
+  border-radius: var(--radii-sm);
+}
+
+.demo-nav-logo img {
+  display: block;
+  width: 117px;
+  height: 32px;
+}
+
+.demo-nav-links {
+  display: flex;
+  gap: 4px;
+}
+
+.demo-nav-links a {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--radii-lg);
+  color: var(--colors-text-default);
+  font-weight: var(--font-weights-medium);
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.demo-nav-links a:hover,
+.demo-nav-links a:focus-visible {
+  background: var(--colors-fishjam-yellow-30);
+}
+
+.demo-nav-links svg {
+  width: 16px;
+  height: 16px;
+  flex: none;
+}
+
+.demo-hero {
+  display: flex;
+  max-width: 720px;
+  margin: 32px auto 0;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+}
+
 .demo-header h1 {
-  margin: 0 0 8px;
-  font-size: var(--font-sizes-3xl);
+  margin: 0;
+  font-size: var(--font-sizes-4xl);
   font-weight: var(--font-weights-medium);
   line-height: var(--line-heights-snug);
 }
 
 .demo-header p {
   max-width: 560px;
-  margin: 0 auto;
+  margin: 0;
   color: var(--colors-text-soft);
+}
+
+@media (max-width: 639px) {
+  .demo-header h1 {
+    font-size: var(--font-sizes-3xl);
+  }
 }
 
 .demo-main {

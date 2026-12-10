@@ -10,11 +10,71 @@
   <body>
     <div class="demo-page">
       <header class="demo-header">
-        <h1>Minimal Fishjam client</h1>
-        <p>
-          Join a room with the plain TypeScript client, share your screen and
-          watch everyone else's.
-        </p>
+        <!-- The top bar of the Fishjam site (fishjam.io): the logo, then links
+             to the docs and to this example's code. -->
+        <nav class="demo-nav">
+          <a
+            class="demo-nav-logo"
+            href="https://fishjam.io"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              src="/src/assets/fishjam-logo.svg"
+              alt="Fishjam"
+              width="117"
+              height="32"
+            />
+          </a>
+          <div class="demo-nav-links">
+            <a
+              href="https://fishjam.io/docs/tutorials/typescript-quick-start"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Docs
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 7h10v10" />
+                <path d="M7 17 17 7" />
+              </svg>
+            </a>
+            <a
+              href="https://github.com/fishjam-cloud/examples/tree/main/web-ts/minimal"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 7h10v10" />
+                <path d="M7 17 17 7" />
+              </svg>
+            </a>
+          </div>
+        </nav>
+        <div class="demo-hero">
+          <span class="fjx-tag fjx-tag--lg">TypeScript SDK example</span>
+          <h1>Minimal Fishjam client</h1>
+          <p>
+            Join a room with the plain TypeScript client, share your screen and
+            watch everyone else's.
+          </p>
+        </div>
       </header>
 
       <main class="demo-main">

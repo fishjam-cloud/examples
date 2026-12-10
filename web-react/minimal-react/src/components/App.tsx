@@ -9,6 +9,7 @@ import { useStatistics } from "@fishjam-cloud/react-client/debug";
 import { Fragment, useState } from "react";
 
 import AudioPlayer from "./AudioPlayer";
+import { FishjamNav } from "./FishjamNav";
 import VideoPlayer from "./VideoPlayer";
 
 export const App = () => {
@@ -36,11 +37,15 @@ export const App = () => {
   return (
     <div className="demo-page">
       <header className="demo-header">
-        <h1>Minimal React example</h1>
-        <p>
-          The smallest Fishjam app: connect with a peer token, then publish your
-          camera, microphone or screen.
-        </p>
+        <FishjamNav />
+        <div className="demo-hero">
+          <span className="fjx-tag fjx-tag--lg">React SDK example</span>
+          <h1>Minimal React example</h1>
+          <p>
+            The smallest Fishjam app: connect with a peer token, then publish
+            your camera, microphone or screen.
+          </p>
+        </div>
       </header>
 
       <main className="demo-main">

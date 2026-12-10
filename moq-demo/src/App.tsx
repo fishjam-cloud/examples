@@ -3,6 +3,7 @@ import Streamer from "./Streamer";
 import Viewer from "./Viewer";
 import { SANDBOX_API_URL as configSandboxApiUrl } from "./config";
 import { CardHead } from "./CardHead";
+import { FishjamNav } from "./FishjamNav";
 
 const inputClass =
   "flex h-12 w-full min-w-0 rounded-md border border-input bg-transparent px-4 py-2 text-base text-foreground transition-shadow outline-none placeholder:text-placeholder focus-visible:ring-2 focus-visible:ring-ring";
@@ -15,13 +16,20 @@ export default function App() {
   // it, and white cards on it.
   return (
     <div class="min-h-screen bg-fishjam-blue-20">
-      <header class="bg-fishjam-yellow-20 px-4 pt-12 pb-10 text-center">
-        <h1 class="mb-2 text-3xl leading-snug font-medium">
-          MoQ Livestream Demo
-        </h1>
-        <p class="mx-auto max-w-xl text-muted-foreground">
-          Broadcast and view live streams over MoQ
-        </p>
+      <header class="bg-fishjam-yellow-20 pb-12">
+        {/* The bar lines up with the cards below. */}
+        <FishjamNav class="mx-auto w-[min(100%-32px,1280px)]" />
+        <div class="mt-8 flex flex-col items-center gap-3 px-4 text-center">
+          <span class="inline-flex h-7 items-center rounded-full bg-surface px-3 text-xs leading-none font-bold tracking-wide whitespace-nowrap">
+            MoQ example
+          </span>
+          <h1 class="text-3xl leading-snug font-medium sm:text-4xl">
+            MoQ Livestream Demo
+          </h1>
+          <p class="max-w-xl text-muted-foreground">
+            Broadcast and view live streams over MoQ
+          </p>
+        </div>
       </header>
 
       <main class="mx-auto flex w-[min(100%-32px,1280px)] flex-col gap-6 py-8">

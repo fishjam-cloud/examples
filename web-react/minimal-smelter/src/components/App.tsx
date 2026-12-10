@@ -7,6 +7,7 @@ import { useState } from "react";
 
 import { CAMERA_INPUT_ID } from "../config";
 import { useSmelter } from "../hooks/useSmelter";
+import { FishjamNav } from "./FishjamNav";
 import { TextOverlayStream } from "./TextOverlayStream";
 import VideoPlayer from "./VideoPlayer";
 
@@ -67,11 +68,15 @@ export const App = () => {
   return (
     <div className="demo-page">
       <header className="demo-header">
-        <h1>Smelter example</h1>
-        <p>
-          Send a custom stream to Fishjam: your camera with live graphics around
-          it, composed in the browser by Smelter.
-        </p>
+        <FishjamNav />
+        <div className="demo-hero">
+          <span className="fjx-tag fjx-tag--lg">React SDK example</span>
+          <h1>Smelter example</h1>
+          <p>
+            Send a custom stream to Fishjam: your camera with live graphics
+            around it, composed in the browser by Smelter.
+          </p>
+        </div>
       </header>
 
       <main className="demo-main">

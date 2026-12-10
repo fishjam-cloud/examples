@@ -4,6 +4,7 @@ import {
 } from "@fishjam-cloud/react-client";
 import { useEffect } from "react";
 
+import { FishjamNav } from "./FishjamNav";
 import { MicrophoneSettings } from "./MicrophoneSettings";
 import { PeerList } from "./PeerList";
 import { RoomInfo } from "./RoomInfo";
@@ -19,11 +20,15 @@ function App() {
   return (
     <div className="demo-page">
       <header className="demo-header">
-        <h1>Audio only chat example</h1>
-        <p>
-          A voice room with Fishjam: pick a microphone, join a room and see who
-          is speaking.
-        </p>
+        <FishjamNav />
+        <div className="demo-hero">
+          <span className="fjx-tag fjx-tag--lg">React SDK example</span>
+          <h1>Audio only chat example</h1>
+          <p>
+            A voice room with Fishjam: pick a microphone, join a room and see
+            who is speaking.
+          </p>
+        </div>
       </header>
 
       <main className="demo-main">
