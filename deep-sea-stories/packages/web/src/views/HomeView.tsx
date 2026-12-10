@@ -65,7 +65,10 @@ export default function HomeView() {
 			</div>
 
 			<div className="relative grid flex-1 place-items-center">
-				<div className="pointer-events-none absolute top-1/2 -right-[12%] hidden w-[min(34vw,500px)] -translate-y-1/2 xl:block">
+				{/* The fish keeps to the title rather than to the edge of the
+				    screen, and grows with the screen's width and height, so that on
+				    a large display it is not a corner of a fish. */}
+				<div className="pointer-events-none absolute top-1/2 left-[calc(50%+20.5rem)] hidden w-[min(34vw,60dvh,46rem)] -translate-y-1/2 xl:block">
 					<AnglerSilhouette className="angler-drift w-full" />
 				</div>
 
