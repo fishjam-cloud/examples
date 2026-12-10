@@ -1,17 +1,16 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+/* The Fishjam design system: DM Sans, the tokens, the Tailwind theme under
+   shadcn's names (bg-primary, text-muted-foreground...) and the fjx-* primitives. */
+@import "@fishjam-cloud/design-system/fonts.css";
+@import "@fishjam-cloud/design-system/tokens.css";
+@import "@fishjam-cloud/design-system/tailwind.css";
+@import "@fishjam-cloud/design-system/primitives.css" layer(components);
 
-@layer components {
-  .mockup-code pre:before {
-    @apply hidden;
+@layer base {
+  * {
+    @apply border-border;
   }
-
-  .mockup-code:before {
-    @apply hidden;
-  }
-
-  .mockup-code pre {
-    @apply pl-5;
+  body {
+    @apply bg-background font-sans text-foreground antialiased;
   }
 }

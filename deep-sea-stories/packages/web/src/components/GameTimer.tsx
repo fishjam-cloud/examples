@@ -2,6 +2,7 @@ import { GAME_TIME_LIMIT_SECONDS } from '@deep-sea-stories/common';
 import { Clock } from 'lucide-react';
 import { type FC, useEffect, useState } from 'react';
 import { useAgentEvents } from '@/hooks/useAgentEvents';
+import { cn } from '@/lib/utils';
 
 type GameTimerProps = {
 	roomId: string;
@@ -69,12 +70,17 @@ const GameTimer: FC<GameTimerProps> = ({ roomId }) => {
 
 	if (!gameStartTime) return null;
 
+	// The last minute burns coral.
 	return (
-		<div className="flex items-center justify-center gap-2 px-6 py-2.5 bg-primary text-primary-foreground rounded-4xl font-medium w-fit self-center">
-			<Clock size={18} />
-			<span className="text-base font-mono">
-				{formatDuration(remainingTime)}
-			</span>
+		<div
+			className={cn(
+				'chip border-lure/40 font-semibold text-lure tabular-nums',
+				remainingTime <= 60 && 'border-destructive/60 text-destructive',
+			)}
+			title="Time left"
+		>
+			<Clock className="size-4" aria-hidden />
+			{formatDuration(remainingTime)}
 		</div>
 	);
 };

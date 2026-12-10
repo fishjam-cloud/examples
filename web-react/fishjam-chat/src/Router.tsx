@@ -1,5 +1,6 @@
 import { useConnection } from "@fishjam-cloud/react-client";
 
+import { FishjamNav } from "./components/FishjamNav";
 import { JoinRoomCard } from "./components/JoinRoomCard";
 import { RoomView } from "./components/RoomView";
 
@@ -11,16 +12,19 @@ function Router({ onFishjamIdChange }: Props) {
   const { peerStatus } = useConnection();
   const isConnected = peerStatus === "connected";
 
-  return (
-    <main className="flex h-screen w-screen bg-stone-100">
-      {isConnected ? (
-        <RoomView />
-      ) : (
-        <JoinRoomCard
-          className="m-auto w-full max-w-lg"
-          onFishjamIdChange={onFishjamIdChange}
-        />
-      )}
+  // The tints of the Fishjam site: cream before the call, light blue during it.
+  // Before the call, the site's top bar sits over the card, as wide as it.
+  return isConnected ? (
+    <main className="flex h-screen w-screen bg-fishjam-blue-20">
+      <RoomView />
+    </main>
+  ) : (
+    <main className="flex min-h-screen w-full flex-col bg-fishjam-yellow-20 px-4 pb-8">
+      <FishjamNav className="mx-auto w-full max-w-lg" />
+      <JoinRoomCard
+        className="m-auto w-full max-w-lg border-0"
+        onFishjamIdChange={onFishjamIdChange}
+      />
     </main>
   );
 }

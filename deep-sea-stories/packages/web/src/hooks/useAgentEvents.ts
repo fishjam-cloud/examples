@@ -1,7 +1,7 @@
 import type { AgentEvent } from '@deep-sea-stories/common';
 import { useEffect, useState } from 'react';
 import { useTRPCClient } from '@/contexts/trpc';
-import { toast } from '@/components/ui/sonner';
+import { toast } from '@/components/toast';
 import { X } from 'lucide-react';
 
 export const useAgentEvents = (roomId?: string) => {

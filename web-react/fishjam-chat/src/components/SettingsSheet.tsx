@@ -23,7 +23,7 @@ export const SettingsSheet: FC<PropsWithChildren> = ({ children }) => {
           </SheetDescription>
         </SheetHeader>
 
-        <section className="mt-4 space-y-4">
+        <section className="space-y-4 px-6">
           <div className="space-y-2">
             <Label>Camera settings</Label>
 

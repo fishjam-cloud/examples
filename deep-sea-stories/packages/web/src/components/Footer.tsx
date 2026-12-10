@@ -4,30 +4,39 @@ import gemini from '@/assets/gemini.svg';
 import HowItWorks from './HowItWorks';
 import HowToPlay from './HowToPlay';
 import LinkButton from './LinkButton';
+import { waterButton } from './styles';
 
 const Footer: FC = () => {
 	return (
-		<div className="flex w-full flex-col items-center md:flex-row-reverse justify-between gap-16 md:gap-4">
-			<div className="flex flex-col lg:flex-row items-center justify-between gap-4">
-				<HowToPlay />
-				<HowItWorks />
+		<div className="flex w-full flex-col items-center justify-between gap-6 md:flex-row-reverse md:gap-4">
+			<div className="flex items-center gap-3">
+				<HowToPlay size="sm" className={waterButton} />
+				<HowItWorks size="sm" className={waterButton} />
 			</div>
 
-			<div className="flex items-center flex-col md:flex-row gap-4">
-				<p className="shrink-0 text-lg">Created with</p>
-				<div className="flex gap-2 items-center flex-col lg:flex-row">
-					<LinkButton to="https://fishjam.io" variant="outline" newTab>
+			<div className="flex flex-col items-center gap-3 sm:flex-row">
+				<p className="shrink-0 text-sm text-muted-foreground">Created with</p>
+				<div className="flex items-center gap-2">
+					<LinkButton
+						to="https://fishjam.io"
+						variant="outline"
+						size="sm"
+						className={waterButton}
+						newTab
+					>
 						Fishjam
-						<img src={fishjam} alt="Fishjam logo" className="size-6 block" />
+						<img src={fishjam} alt="" className="block size-5" />
 					</LinkButton>
 
 					<LinkButton
 						to="https://gemini.google/overview/gemini-live/"
 						variant="outline"
+						size="sm"
+						className={waterButton}
 						newTab
 					>
 						Gemini
-						<img src={gemini} alt="Gemini logo" className="h-4 block" />
+						<img src={gemini} alt="" className="block h-3.5" />
 					</LinkButton>
 				</div>
 			</div>

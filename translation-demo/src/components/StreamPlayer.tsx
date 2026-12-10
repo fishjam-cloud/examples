@@ -4,7 +4,7 @@ import { TranslationMenu } from "@/components/TranslationMenu";
 import { VideoSurface } from "@/components/VideoSurface";
 import { useSignalValue } from "@/hooks/useSignalValue";
 import type { SyncedStreamPlayer } from "@/hooks/useSyncedStreamPlayer";
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 import type { MoqStream, TranslationOption } from "@/utils/types";
 
 const EMPTY_TRANSLATIONS: TranslationOption[] = [];
@@ -53,7 +53,7 @@ export const StreamPlayer = ({
 
   return (
     <div
-      className="relative flex items-center justify-center overflow-hidden rounded-lg bg-stone-200"
+      className="relative flex items-center justify-center overflow-hidden rounded-2xl bg-fishjam-grey-100"
       style={style}
     >
       {player && (
@@ -67,13 +67,13 @@ export const StreamPlayer = ({
       )}
 
       {stream.hasVideo && !hasRenderedFrame && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center bg-[#FCF6E7]/70 backdrop-blur-sm">
-          <Loader2 className="animate-spin text-stone-400" size={48} />
+        <div className="absolute inset-0 z-10 flex items-center justify-center">
+          <Loader2 className="animate-spin text-fishjam-grey-40" size={48} />
         </div>
       )}
 
       {captionText && (
-        <div className="absolute bottom-10 left-1/2 z-30 max-w-[85%] -translate-x-1/2 rounded-md bg-black/60 px-3 py-1 text-center text-sm font-medium text-white select-none">
+        <div className="absolute bottom-10 left-1/2 z-30 max-w-[85%] -translate-x-1/2 rounded-md bg-fishjam-almost-black/70 px-3 py-1 text-center text-sm font-medium text-white select-none">
           {captionText}
         </div>
       )}
@@ -100,10 +100,10 @@ export const StreamPlayer = ({
                     : "Show live transcription"
               }
               className={cn(
-                "flex h-7 items-center gap-1 rounded-md bg-black/50 px-2 text-xs font-semibold text-white hover:bg-black/70",
+                "flex h-7 items-center gap-1 rounded-md bg-fishjam-almost-black/50 px-2 text-xs font-semibold text-white hover:bg-fishjam-almost-black/70",
                 !captionsEnabled && "text-white/60",
                 captionsUnavailable &&
-                  "cursor-not-allowed opacity-50 hover:bg-black/50",
+                  "cursor-not-allowed opacity-50 hover:bg-fishjam-almost-black/50",
               )}
             >
               <Captions size={14} />

@@ -50,3 +50,8 @@ export function httpToWsUrl(httpUrl: string): string {
 	}
 	return httpUrl;
 }
+
+// The link to a game room, on whichever host serves the game.
+export function roomUrl(roomId: string): string {
+	return new URL(`/${roomId}`, window.location.origin).toString();
+}

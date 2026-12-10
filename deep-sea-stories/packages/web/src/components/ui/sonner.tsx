@@ -1,49 +1,42 @@
-import type { LucideIcon } from 'lucide-react';
-import { useTheme } from 'next-themes';
-import { Toaster as Sonner, toast as sonnerToast } from 'sonner';
+// fishjam-design-system 0.1.0 · registry/ui/sonner.tsx
+// Copied from the Fishjam design system by `pnpm sync`: change it there.
+// sha256:e7dc446ca3a42bdc1119a1e3930b18ab00b0133f9e8d97535bc44afb62d0c523
+// Toaster (sonner): a floating card with a light edge and no shadow. Sonner's own
+// stylesheet has no layer, so it beats Tailwind's utilities: the colours go in
+// through its variables and the shadow is removed inline.
+import type { ComponentProps, CSSProperties } from "react";
+import { Toaster as Sonner } from "sonner";
 
-type ToasterProps = React.ComponentProps<typeof Sonner>;
+const fishjam = {
+  "--normal-bg": "var(--colors-bg-surface)",
+  "--normal-text": "var(--colors-text-default)",
+  "--normal-border": "var(--colors-border-emphasis)",
+  "--border-radius": "var(--radii-xl)",
+  fontFamily: "var(--fonts-body)",
+} as CSSProperties;
 
-export function toast(title: string, icon: LucideIcon) {
-	return sonnerToast.custom(() => <Toast title={title} icon={icon} />);
+function Toaster({
+  style,
+  toastOptions,
+  ...props
+}: ComponentProps<typeof Sonner>) {
+  return (
+    <Sonner
+      className="toaster group"
+      style={{ ...fishjam, ...style }}
+      toastOptions={{
+        ...toastOptions,
+        style: { boxShadow: "none", ...toastOptions?.style },
+        classNames: {
+          description: "text-soft!",
+          actionButton: "bg-primary! text-primary-foreground!",
+          cancelButton: "bg-muted! text-foreground!",
+          ...toastOptions?.classNames,
+        },
+      }}
+      {...props}
+    />
+  );
 }
-
-type ToastProps = {
-	icon: LucideIcon;
-	title: string;
-};
-
-function Toast({ title, icon: Icon }: ToastProps) {
-	return (
-		<div className="flex items-center gap-2 rounded-full text-secondary-foreground bg-secondary p-4 shadow-md/30 md:max-w-[364px]">
-			<Icon size={24} />
-			<p className="font-display">{title}</p>
-		</div>
-	);
-}
-
-const Toaster = ({ ...props }: ToasterProps) => {
-	const { theme = 'system' } = useTheme();
-
-	return (
-		<Sonner
-			position="top-center"
-			theme={theme as ToasterProps['theme']}
-			className="toaster group"
-			toastOptions={{
-				classNames: {
-					toast:
-						'group toast group-[.toaster]:text-foreground group-[.toaster]:border-border w-full items-center justify-center flex group-[.toaster]:shadow-lg',
-					description: 'group-[.toast]:text-muted-foreground',
-					actionButton:
-						'group-[.toast]:bg-primary group-[.toast]:text-primary-foreground',
-					cancelButton:
-						'group-[.toast]:bg-muted group-[.toast]:text-muted-foreground',
-				},
-			}}
-			{...props}
-		/>
-	);
-};
 
 export { Toaster };

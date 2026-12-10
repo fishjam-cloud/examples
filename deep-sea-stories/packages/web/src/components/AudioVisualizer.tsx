@@ -5,15 +5,24 @@ export type AudioVisualizerProps = {
 	barColor?: string;
 	barWidth?: number;
 	barGap?: number;
+	// How loud the stream is, 0 to 1, on every frame: for things that move with
+	// the voice without a render each time (the Storyteller's lure).
+	onLevel?: (level: number) => void;
 };
 
 const AudioVisualizer: FC<AudioVisualizerProps> = ({
 	stream,
-	barColor = '#10b981',
+	barColor,
 	barWidth = 3,
 	barGap = 2,
+	onLevel,
 }) => {
 	const containerRef = useRef<HTMLDivElement>(null);
+	const onLevelRef = useRef(onLevel);
+
+	useEffect(() => {
+		onLevelRef.current = onLevel;
+	}, [onLevel]);
 	const canvasRef = useRef<HTMLCanvasElement>(null);
 	const animationRef = useRef<number | undefined>(undefined);
 	const analyserRef = useRef<AnalyserNode | undefined>(undefined);
@@ -51,35 +60,25 @@ const AudioVisualizer: FC<AudioVisualizerProps> = ({
 		if (!canvas || !ctx) return;
 
 		const { width: canvasWidth, height: canvasHeight } = dimensions;
+		const color =
+			barColor ?? getComputedStyle(canvas).getPropertyValue('--voice').trim();
 
 		if (!stream) {
-			const drawWaiting = () => {
-				animationRef.current = requestAnimationFrame(drawWaiting);
+			// Silence: a faint dotted line through the middle, drawn once.
+			onLevelRef.current?.(0);
+			ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
-				ctx.fillStyle = '#221f1c';
-				ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+			const totalBarWidth = barWidth + barGap;
+			const barCount = Math.floor(canvasWidth / totalBarWidth);
+			const dot = Math.min(barWidth, 2);
 
-				const totalBarWidth = barWidth + barGap;
-				const barCount = Math.floor(canvasWidth / totalBarWidth);
-
-				ctx.fillStyle = barColor;
-				ctx.globalAlpha = 0.2;
-				for (let i = 0; i < barCount; i++) {
-					const x = i * totalBarWidth;
-					const barHeight = canvasHeight * 0.2;
-					const y = canvasHeight - barHeight;
-					ctx.fillRect(x, y, barWidth, barHeight);
-				}
-				ctx.globalAlpha = 1.0;
-			};
-
-			drawWaiting();
-
-			return () => {
-				if (animationRef.current) {
-					cancelAnimationFrame(animationRef.current);
-				}
-			};
+			ctx.fillStyle = color;
+			ctx.globalAlpha = 0.3;
+			for (let i = 0; i < barCount; i += 2) {
+				ctx.fillRect(i * totalBarWidth, (canvasHeight - dot) / 2, dot, dot);
+			}
+			ctx.globalAlpha = 1.0;
+			return;
 		}
 
 		if (!audioContextRef.current) {
@@ -102,8 +101,7 @@ const AudioVisualizer: FC<AudioVisualizerProps> = ({
 
 			analyser.getByteFrequencyData(dataArray);
 
-			ctx.fillStyle = '#221f1c';
-			ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+			ctx.clearRect(0, 0, canvasWidth, canvasHeight);
 
 			const totalBarWidth = barWidth + barGap;
 			const barCount = Math.floor(canvasWidth / totalBarWidth);
@@ -114,6 +112,11 @@ const AudioVisualizer: FC<AudioVisualizerProps> = ({
 			const speechRangeEnd = Math.floor(bufferLength * 0.35); // Focus on lower 35% of frequencies
 			const speechRange = speechRangeEnd - speechRangeStart;
 
+			let sum = 0;
+			for (let i = speechRangeStart; i < speechRangeEnd; i++)
+				sum += dataArray[i];
+			onLevelRef.current?.(Math.min(1, (sum / speechRange / 255) * 1.8));
+
 			for (let i = 0; i < barCount; i++) {
 				const dataIndex =
 					Math.floor((i / barCount) * speechRange) + speechRangeStart;
@@ -122,14 +125,20 @@ const AudioVisualizer: FC<AudioVisualizerProps> = ({
 
 				amplitude = Math.min(1, amplitude);
 
-				const barHeight = Math.min(amplitude * canvasHeight, canvasHeight);
-				const y = Math.max(0, canvasHeight - barHeight);
+				// A voice wave: bars grow from the middle, rounded, never less than
+				// a sliver, so a quiet Storyteller still shows a line.
+				const barHeight = Math.max(2, amplitude * canvasHeight);
+				const y = (canvasHeight - barHeight) / 2;
 
 				const x = i * totalBarWidth;
 
-				ctx.fillStyle = barColor;
-				ctx.fillRect(x, y, barWidth, barHeight);
+				ctx.fillStyle = color;
+				ctx.globalAlpha = 0.35 + amplitude * 0.65;
+				ctx.beginPath();
+				ctx.roundRect(x, y, barWidth, barHeight, barWidth / 2);
+				ctx.fill();
 			}
+			ctx.globalAlpha = 1.0;
 		};
 
 		draw();
@@ -159,7 +168,6 @@ const AudioVisualizer: FC<AudioVisualizerProps> = ({
 					height={dimensions.height}
 					className="rounded-lg"
 					style={{
-						backgroundColor: '#221f1c',
 						width: `${dimensions.width}px`,
 						height: `${dimensions.height}px`,
 						display: 'block',

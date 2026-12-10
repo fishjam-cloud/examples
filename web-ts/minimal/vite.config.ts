@@ -15,7 +15,8 @@ export default defineConfig({
     checker({
       typescript: true,
       eslint: {
-        lintCommand: "eslint --ext .ts",
+        lintCommand: "eslint .",
+        useFlatConfig: true,
       },
     }),
     // mkcert(),

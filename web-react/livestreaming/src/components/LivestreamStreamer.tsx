@@ -6,13 +6,20 @@ import {
   useMicrophone,
   useSandbox,
 } from "@fishjam-cloud/react-client";
-import { AlertCircleIcon, Loader2, MessageCircleWarning } from "lucide-react";
+import {
+  AlertCircleIcon,
+  Loader2,
+  MessageCircleWarning,
+  RadioTower,
+  VideoOff,
+} from "lucide-react";
 import type { FC } from "react";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 
 import { useFishjamId } from "@/lib/fishjamContext";
 
+import { CardIcon } from "./CardIcon";
 import { Alert, AlertDescription, AlertTitle } from "./ui/alert";
 import { Button } from "./ui/button";
 import {
@@ -32,6 +39,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "./ui/select";
+import { VideoFrame } from "./VideoFrame";
 
 type LivestreamStreamerProps = {
   roomName: string;
@@ -122,10 +130,22 @@ const LivestreamStreamer: FC<LivestreamStreamerProps> = ({
   };
 
   return (
-    <Card className="w-full">
-      <CardHeader>
-        <CardTitle>Livestream Streamer</CardTitle>
-        <CardDescription>Start streaming to the room</CardDescription>
+    <Card className="w-full border-0">
+      <CardHeader className="flex items-center gap-4">
+        <CardIcon icon={RadioTower} />
+        <div className="space-y-1.5">
+          <CardTitle>Livestream Streamer</CardTitle>
+          <CardDescription>Start streaming to the room</CardDescription>
+        </div>
+        {isConnected && (
+          <span className="ml-auto inline-flex items-center gap-2 rounded-full bg-fishjam-orange-20 px-3 py-1 text-sm font-medium">
+            <span
+              className="size-2 animate-pulse rounded-full bg-fishjam-red-60"
+              aria-hidden
+            />
+            Live
+          </span>
+        )}
       </CardHeader>
 
       <CardContent className="space-y-4">
@@ -142,51 +162,63 @@ const LivestreamStreamer: FC<LivestreamStreamerProps> = ({
           </div>
         </div>
 
-        <div className="space-y-2">
-          <Label>Camera</Label>
-          <Select
-            value={camera.currentCamera?.deviceId}
-            onValueChange={(value) => {
-              handleCameraChange(value);
-            }}
-            disabled={isConnected}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select camera or screen share" />
-            </SelectTrigger>
-            <SelectContent>
-              {camera.cameraDevices
-                .filter((device) => device.deviceId)
-                .map((device) => (
-                  <SelectItem key={device.deviceId} value={device.deviceId}>
-                    {device.label || device.deviceId}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="min-w-0 space-y-2">
+            <Label>Camera</Label>
+            <Select
+              value={camera.currentCamera?.deviceId}
+              onValueChange={(value) => {
+                handleCameraChange(value);
+              }}
+              disabled={isConnected}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select camera or screen share" />
+              </SelectTrigger>
+              <SelectContent>
+                {camera.cameraDevices
+                  .filter((device) => device.deviceId)
+                  .map((device) => (
+                    <SelectItem key={device.deviceId} value={device.deviceId}>
+                      {device.label || device.deviceId}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="min-w-0 space-y-2">
+            <Label>Microphone</Label>
+            <Select
+              value={microphone.currentMicrophone?.deviceId}
+              onValueChange={handleMicrophoneChange}
+              disabled={isConnected}
+            >
+              <SelectTrigger>
+                <SelectValue placeholder="Select microphone" />
+              </SelectTrigger>
+              <SelectContent>
+                {microphone.microphoneDevices
+                  .filter((device) => device.deviceId)
+                  .map((device) => (
+                    <SelectItem key={device.deviceId} value={device.deviceId}>
+                      {device.label || device.deviceId}
+                    </SelectItem>
+                  ))}
+              </SelectContent>
+            </Select>
+          </div>
         </div>
 
         <div className="space-y-2">
-          <Label>Microphone</Label>
-          <Select
-            value={microphone.currentMicrophone?.deviceId}
-            onValueChange={handleMicrophoneChange}
-            disabled={isConnected}
-          >
-            <SelectTrigger>
-              <SelectValue placeholder="Select microphone" />
-            </SelectTrigger>
-            <SelectContent>
-              {microphone.microphoneDevices
-                .filter((device) => device.deviceId)
-                .map((device) => (
-                  <SelectItem key={device.deviceId} value={device.deviceId}>
-                    {device.label || device.deviceId}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
+          <Label>Your camera</Label>
+          <VideoFrame
+            stream={camera.cameraStream}
+            emptyIcon={VideoOff}
+            emptyText="No camera"
+          />
         </div>
+
         {error && (
           <Alert variant="destructive">
             <AlertCircleIcon />
@@ -200,7 +232,8 @@ const LivestreamStreamer: FC<LivestreamStreamerProps> = ({
         )}
       </CardContent>
 
-      <CardFooter>
+      {/* Pinned to the bottom, level with the viewer's buttons. */}
+      <CardFooter className="mt-auto">
         {!isConnected ? (
           <Button
             onClick={handleStartStreaming}

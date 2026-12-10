@@ -8,6 +8,143 @@
   </head>
 
   <body>
+    <div class="demo-page">
+      <header class="demo-header">
+        <!-- The top bar of the Fishjam site (fishjam.io): the logo, then links
+             to the docs and to this example's code. -->
+        <nav class="demo-nav">
+          <a
+            class="demo-nav-logo"
+            href="https://fishjam.io"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img
+              src="/src/assets/fishjam-logo.svg"
+              alt="Fishjam"
+              width="117"
+              height="32"
+            />
+          </a>
+          <div class="demo-nav-links">
+            <a
+              href="https://fishjam.io/docs/tutorials/typescript-quick-start"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              Docs
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 7h10v10" />
+                <path d="M7 17 17 7" />
+              </svg>
+            </a>
+            <a
+              href="https://github.com/fishjam-cloud/examples/tree/main/web-ts/minimal"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              GitHub
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 7h10v10" />
+                <path d="M7 17 17 7" />
+              </svg>
+            </a>
+          </div>
+        </nav>
+        <div class="demo-hero">
+          <span class="fjx-tag fjx-tag--lg">TypeScript SDK example</span>
+          <h1>Minimal Fishjam client</h1>
+          <p>
+            Join a room with the plain TypeScript client, share your screen and
+            watch everyone else's.
+          </p>
+        </div>
+      </header>
+
+      <main class="demo-main">
+        <section class="demo-card">
+          <div class="demo-card-head">
+            <span class="demo-step">1</span>
+            <div>
+              <h2>Connect</h2>
+              <p>Paste a peer token to join its room.</p>
+            </div>
+            <span id="status" class="fjx-tag fjx-tag--sand demo-aside">
+              Status: idle
+            </span>
+          </div>
+
+          <form id="join-form" class="demo-row">
+            <input
+              id="peer-token"
+              class="demo-input"
+              style="flex: 1 1 240px"
+              placeholder="Peer token"
+              required
+            />
+            <button id="connect" class="fjx-btn fjx-btn--primary" type="submit">
+              Connect
+            </button>
+          </form>
+          <p
+            id="fishjam-url"
+            class="demo-note"
+            style="overflow-wrap: anywhere"
+          ></p>
+        </section>
+
+        <section class="demo-card">
+          <div class="demo-card-head">
+            <span class="demo-step">2</span>
+            <div>
+              <h2>Your screen</h2>
+              <p>Once you join, the page asks which screen to share.</p>
+            </div>
+          </div>
+
+          <!-- A plain wrapper, since demo.css gives the grid and the video a
+               display that would override hidden. -->
+          <div id="local-preview" hidden>
+            <div class="demo-videos" style="grid-template-columns: 1fr">
+              <video id="local-screen" muted autoplay playsinline></video>
+            </div>
+          </div>
+          <p id="local-note" class="demo-note">Nothing shared yet.</p>
+        </section>
+
+        <section class="demo-card">
+          <div class="demo-card-head">
+            <span class="demo-step">3</span>
+            <div>
+              <h2>Remote peers</h2>
+              <p>Video from everyone else in the room.</p>
+            </div>
+          </div>
+
+          <div id="remote-videos" class="demo-videos"></div>
+          <p id="remote-note" class="demo-note">
+            Nobody else is sending video yet.
+          </p>
+        </section>
+      </main>
+    </div>
+
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

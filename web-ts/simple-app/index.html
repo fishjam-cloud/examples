@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="en" class="bg-base-200">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <!--  <link rel="icon" type="image/svg+xml" href="/vite.svg"/>-->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Simples Fishjam Client</title>
+    <title>Simple Fishjam Client</title>
   </head>
 
   <body>
     <div
       id="toast-container"
-      class="fixed left-1/2 z-10 flex max-w-sm -translate-x-1/2 flex-col"
+      class="fixed top-4 left-1/2 z-10 flex max-w-sm -translate-x-1/2 flex-col"
     >
       <template id="toast-alert-template">
         <div
-          class="alert alert-error box-border cursor-pointer shadow-lg duration-700"
+          class="box-border flex cursor-pointer items-center gap-3 rounded-xl border border-input bg-card px-4 text-sm text-destructive shadow-lg transition-all duration-700"
         >
           <svg
             xmlns="http://www.w3.org/2000/svg"
@@ -34,7 +34,9 @@
       </template>
 
       <template id="toast-info-template">
-        <div class="alert alert-info shadow-lg">
+        <div
+          class="box-border flex items-center gap-3 rounded-xl border border-input bg-card px-4 text-sm shadow-lg transition-all"
+        >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
@@ -53,7 +55,9 @@
       </template>
 
       <template id="toast-success-template">
-        <div class="alert alert-success shadow-lg">
+        <div
+          class="box-border flex items-center gap-3 rounded-xl border border-input bg-card px-4 text-sm shadow-lg transition-all"
+        >
           <svg
             xmlns="http://www.w3.org/2000/svg"
             class="h-6 w-6 flex-shrink-0 stroke-current"
@@ -72,214 +76,480 @@
       </template>
     </div>
 
-    <div class="flex flex-row flex-wrap items-start p-2">
-      <template id="remote-peer-template-card">
-        <div class="card bg-base-100 m-1 mb-2 shadow-xl" data-peer-id="">
-          <div class="card-body">
-            <div class="flex flex-row justify-between">
-              <h2>
-                Client:
-                <span class="remote-peer-template-id">Remote peer id</span>
-              </h2>
-            </div>
-            <div
-              class="remote-videos flex flex-col flex-nowrap justify-center"
-            ></div>
+    <!-- A remote peer: its id and, side by side, a block for each of its tracks. -->
+    <template id="remote-peer-template-card">
+      <div
+        class="flex min-w-0 flex-col gap-4 rounded-xl border border-border p-4"
+        data-peer-id=""
+      >
+        <h3 class="text-sm font-semibold break-all">
+          Client:
+          <span class="remote-peer-template-id">Remote peer id</span>
+        </h3>
+        <div
+          class="remote-videos grid gap-6 sm:grid-cols-2 lg:grid-cols-3"
+        ></div>
+      </div>
+    </template>
+
+    <template id="remote-peer-template-video">
+      <div class="remote-track-container flex flex-col gap-3 text-sm">
+        <video
+          class="aspect-video w-full rounded-xl bg-fishjam-yellow-20 object-cover"
+          playsinline
+          muted
+        ></video>
+        <div class="simulcast flex flex-row">
+          <span
+            ><span class="text-muted-foreground">Simulcast Enabled: </span
+            ><span class="simulcast-enabled"></span
+          ></span>
+        </div>
+        <div class="flex flex-col gap-2">
+          <div>
+            <span class="text-muted-foreground">Active encoding:</span>
+            <span class="simulcast-active-encoding"></span>
+          </div>
+          <div class="simulcast-radios flex w-full flex-row flex-wrap">
+            <span class="mr-2 flex items-center text-muted-foreground"
+              >Requested encoding:</span
+            >
+            <label
+              class="simulcast-label flex cursor-pointer items-center px-1"
+            >
+              <span class="mr-2">l</span>
+              <input
+                type="radio"
+                name=""
+                class="simulcast-input-radio-l size-4 accent-primary"
+              />
+            </label>
+            <label
+              class="simulcast-label flex cursor-pointer items-center px-1"
+            >
+              <span class="mr-2">m</span>
+              <input
+                type="radio"
+                name=""
+                class="simulcast-input-radio-m size-4 accent-primary"
+              />
+            </label>
+            <label
+              class="simulcast-label flex cursor-pointer items-center px-1"
+            >
+              <span class="mr-2">h</span>
+              <input
+                type="radio"
+                name=""
+                class="simulcast-input-radio-h size-4 accent-primary"
+              />
+            </label>
           </div>
         </div>
-      </template>
+        <div class="remote-track-metadata-container flex flex-col gap-3">
+          <div>
+            <span class="text-muted-foreground">Parsed metadata</span>
+            <div class="mt-1 overflow-x-auto rounded-lg bg-muted p-3 font-mono">
+              <small>
+                <code class="remote-track-parsed-metadata"></code>
+              </small>
+            </div>
+          </div>
 
-      <template id="remote-peer-template-video" class="flex flex-col">
-        <div class="remote-track-container">
-          <video class="h-[150px] w-[200px]" playsinline muted></video>
-          <div class="simulcast flex flex-row">
+          <div>
+            <span class="text-muted-foreground">Raw metadata</span>
+            <div class="mt-1 overflow-x-auto rounded-lg bg-muted p-3 font-mono">
+              <small>
+                <code class="remote-track-raw-metadata"></code>
+              </small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- A local source, a camera or the screen: its preview, buttons that start
+         and stop it, and buttons that send it to the room or stop sending. -->
+    <template id="video-player-template">
+      <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
+        <video
+          class="video-player aspect-video w-full flex-none rounded-xl bg-fishjam-yellow-20 object-cover sm:w-52"
+          playsinline
+          muted
+        ></video>
+        <div class="flex min-w-0 flex-col gap-3">
+          <div class="device-label text-sm font-medium empty:hidden"></div>
+          <div class="device-id hidden"></div>
+          <div class="flex flex-wrap gap-2">
+            <button class="start-template-btn fjx-btn fjx-btn--primary">
+              Start
+            </button>
+            <button class="stop-template-btn fjx-btn fjx-btn--secondary">
+              Stop
+            </button>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button class="add-track-template-btn fjx-btn fjx-btn--primary">
+              Add track
+            </button>
+            <button
+              class="remove-track-template-btn fjx-btn fjx-btn--secondary"
+            >
+              Remove track
+            </button>
+          </div>
+        </div>
+      </div>
+    </template>
+
+    <!-- The look of the Fishjam site: a cream header band, a light blue band
+         below it, and white cards on it. -->
+    <div class="min-h-screen bg-fishjam-blue-20">
+      <header class="bg-fishjam-yellow-20 pb-12">
+        <!-- The top bar of the Fishjam site (fishjam.io): the logo, then links
+             to the docs and to this example's code. It lines up with the
+             cards below. -->
+        <nav
+          class="mx-auto flex min-h-18 w-[min(100%-32px,1040px)] items-center justify-between gap-4"
+        >
+          <a
+            href="https://fishjam.io"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex-none rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          >
+            <img
+              src="/src/assets/fishjam-logo.svg"
+              alt="Fishjam"
+              width="117"
+              height="32"
+              class="block h-8 w-[117px]"
+            />
+          </a>
+          <div class="flex gap-1">
+            <a
+              href="https://fishjam.io/docs/tutorials/typescript-quick-start"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-medium text-foreground transition-colors hover:bg-fishjam-yellow-30 focus-visible:bg-fishjam-yellow-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              Docs
+              <svg
+                class="size-4 flex-none"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 7h10v10" />
+                <path d="M7 17 17 7" />
+              </svg>
+            </a>
+            <a
+              href="https://github.com/fishjam-cloud/examples/tree/main/web-ts/simple-app"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="inline-flex items-center gap-1.5 rounded-lg px-3 py-2 font-medium text-foreground transition-colors hover:bg-fishjam-yellow-30 focus-visible:bg-fishjam-yellow-30 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+            >
+              GitHub
+              <svg
+                class="size-4 flex-none"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M7 7h10v10" />
+                <path d="M7 17 17 7" />
+              </svg>
+            </a>
+          </div>
+        </nav>
+        <div class="mt-8 flex flex-col items-center gap-3 px-4 text-center">
+          <span class="fjx-tag fjx-tag--lg">TypeScript SDK example</span>
+          <h1 class="text-3xl leading-snug font-medium sm:text-4xl">
+            Simple Fishjam client
+          </h1>
+          <p class="max-w-xl text-muted-foreground">
+            A test bench for the TypeScript client: connect and break the
+            connection, send a canvas, a camera or your screen, and see what the
+            other peers send.
+          </p>
+        </div>
+      </header>
+
+      <!-- Cards marked show-if-connected are hidden until you connect. They
+           keep display utilities off their outer element, which the script
+           hides with the hidden class. -->
+      <main
+        class="mx-auto grid w-[min(100%-32px,1040px)] gap-6 py-8 lg:grid-cols-2"
+      >
+        <section
+          class="flex flex-col gap-5 rounded-2xl bg-card p-6 text-card-foreground lg:col-span-2"
+        >
+          <div class="flex items-center gap-4">
             <span
-              ><span>Simulcast Enabled: </span
-              ><span class="simulcast-enabled"></span
-            ></span>
-          </div>
-          <div class="flex flex-col">
+              class="grid size-10 flex-none place-items-center rounded-xl bg-fishjam-blue-30"
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                class="size-5"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+              >
+                <path d="M12 22v-5" />
+                <path d="M9 8V2" />
+                <path d="M15 8V2" />
+                <path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z" />
+              </svg>
+            </span>
             <div>
-              <span>Active encoding:</span>
-              <span class="simulcast-active-encoding"></span>
+              <h2 class="text-lg leading-snug font-semibold">Connection</h2>
+              <p class="mt-1 text-sm text-muted-foreground">
+                Paste a peer token to join its room. The last three buttons test
+                how the client copes with a broken connection.
+              </p>
             </div>
-            <div class="simulcast-radios flex w-full flex-row">
-              <span class="mr-2 flex items-center">Requested encoding:</span>
-              <label class="simulcast-label label cursor-pointer">
-                <span class="label-text mr-2">l</span>
-                <input
-                  type="radio"
-                  name=""
-                  class="simulcast-input-radio-l radio radio-sm"
-                />
+          </div>
+
+          <div class="grid gap-4 sm:grid-cols-[2fr_1fr]">
+            <div class="flex w-full flex-col gap-1.5">
+              <label
+                class="text-sm leading-snug font-medium"
+                for="peer-token-input"
+              >
+                <span>Peer Token</span>
               </label>
-              <label class="simulcast-label label cursor-pointer">
-                <span class="label-text mr-2">m</span>
-                <input
-                  type="radio"
-                  name=""
-                  class="simulcast-input-radio-m radio radio-sm"
-                />
+              <input
+                type="text"
+                id="peer-token-input"
+                placeholder=""
+                class="h-12 w-full min-w-0 rounded-md border border-input bg-transparent px-4 py-2 text-base text-foreground transition-shadow outline-none placeholder:text-placeholder focus-visible:ring-2 focus-visible:ring-ring"
+              />
+            </div>
+
+            <div class="flex w-full flex-col gap-1.5">
+              <label
+                class="text-sm leading-snug font-medium"
+                for="peer-name-input"
+              >
+                <span>Peer name</span>
               </label>
-              <label class="simulcast-label label cursor-pointer">
-                <span class="label-text mr-2">h</span>
-                <input
-                  type="radio"
-                  name=""
-                  class="simulcast-input-radio-h radio radio-sm"
-                />
-              </label>
+              <input
+                type="text"
+                id="peer-name-input"
+                placeholder=""
+                class="h-12 w-full min-w-0 rounded-md border border-input bg-transparent px-4 py-2 text-base text-foreground transition-shadow outline-none placeholder:text-placeholder focus-visible:ring-2 focus-visible:ring-ring"
+              />
             </div>
           </div>
-          <div class="remote-track-metadata-container flex flex-col">
-            <div>
-              Parsed metadata
-              <div class="mockup-code m-2">
-                <small>
-                  <code class="remote-track-parsed-metadata p-2"></code>
-                </small>
+
+          <div class="flex flex-wrap gap-2">
+            <button id="connect-btn" class="fjx-btn fjx-btn--primary">
+              Connect
+            </button>
+            <button id="disconnect-btn" class="fjx-btn fjx-btn--secondary">
+              Disconnect
+            </button>
+            <button id="reconnect-btn" class="fjx-btn fjx-btn--secondary">
+              Reconnect
+            </button>
+            <button id="force-error-btn" class="fjx-btn fjx-btn--secondary">
+              Force error
+            </button>
+            <button id="force-close-btn" class="fjx-btn fjx-btn--secondary">
+              Force close
+            </button>
+          </div>
+          <p
+            id="fishjam-url"
+            class="text-sm break-all text-muted-foreground"
+          ></p>
+        </section>
+
+        <section
+          class="show-if-connected rounded-2xl bg-card p-6 text-card-foreground"
+        >
+          <div class="flex flex-col gap-5">
+            <div class="flex items-center gap-4">
+              <span
+                class="grid size-10 flex-none place-items-center rounded-xl bg-fishjam-blue-30"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="size-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2"
+                  />
+                  <path d="M6.453 15h11.094" />
+                  <path d="M8.5 2h7" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="text-lg leading-snug font-semibold">Canvas track</h2>
+                <p class="mt-1 text-sm text-muted-foreground">
+                  A test video drawn on a canvas, no camera needed.
+                </p>
               </div>
             </div>
-
-            <div>
-              Raw metadata
-              <div class="mockup-code m-2">
-                <small>
-                  <code class="remote-track-raw-metadata p-2"></code>
-                </small>
-              </div>
-            </div>
-          </div>
-        </div>
-      </template>
-
-      <template id="video-player-template">
-        <div class="mb-2">
-          <div class="flex flex-row justify-between">
-            <div>
-              <button class="start-template-btn btn-success btn m-1">
-                Start
-              </button>
-              <button class="stop-template-btn btn-error btn m-1">Stop</button>
-            </div>
-            <div>
-              <button class="add-track-template-btn btn-success btn m-1">
-                Add track
-              </button>
-              <button class="remove-track-template-btn btn-error btn m-1">
-                Remove track
-              </button>
-            </div>
-          </div>
-          <div class="flex flex-col">
-            <div class="device-label"></div>
-            <div class="device-id hidden"></div>
-          </div>
-          <div class="flex flex-row flex-nowrap justify-center">
-            <video
-              class="video-player h-[150px] w-[200px]"
-              playsinline
-              muted
-            ></video>
-          </div>
-        </div>
-      </template>
-
-      <div class="flex flex-col">
-        <div class="bg-base-100 card m-1 w-[500px] shadow-xl">
-          <div class="card-body">
-            <div class="my-1 flex flex-col">
-              <div class="form-control w-full">
-                <label class="label" for="peer-token-input">
-                  <span class="label-text">Peer Token</span>
-                </label>
-                <input
-                  type="text"
-                  id="peer-token-input"
-                  placeholder=""
-                  class="input-bordered input-info input w-full"
-                />
-              </div>
-
-              <div class="form-control w-full">
-                <label class="label" for="peer-name-input">
-                  <span class="label-text">Peer name</span>
-                </label>
-                <input
-                  type="text"
-                  id="peer-name-input"
-                  placeholder=""
-                  class="input-bordered input-success input w-full"
-                />
-              </div>
-            </div>
-
-            <div class="my-1 flex flex-row">
-              <button id="connect-btn" class="btn-success btn m-1">
-                Connect
-              </button>
-              <button id="disconnect-btn" class="btn-error btn m-1">
-                Disconnect
-              </button>
-              <button id="reconnect-btn" class="btn-warning btn m-1">
-                Reconnect
-              </button>
-              <button id="force-error-btn" class="btn-warning btn m-1">
-                Force error
-              </button>
-              <button id="force-close-btn" class="btn-warning btn m-1">
-                Force close
-              </button>
-            </div>
-          </div>
-        </div>
-        <div class="show-if-connected card bg-base-100 m-1 h-[300px] shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title">Canvas track</h2>
-            <div class="my-1 flex flex-row">
-              <button id="add-track-btn" class="btn-success btn m-1">
-                Add track
-              </button>
-              <button id="remove-track-btn" class="btn-error btn m-1">
-                Remove track
-              </button>
-            </div>
-            <div class="flex flex-row flex-nowrap justify-center">
+            <div class="flex flex-col gap-4 sm:flex-row sm:items-center">
               <video
                 id="local-track-video"
-                class="w-[200px]"
+                class="aspect-video w-full flex-none rounded-xl bg-fishjam-yellow-20 object-cover sm:w-52"
                 playsinline
                 muted
               ></video>
+              <div class="flex flex-wrap gap-2">
+                <button id="add-track-btn" class="fjx-btn fjx-btn--primary">
+                  Add track
+                </button>
+                <button
+                  id="remove-track-btn"
+                  class="fjx-btn fjx-btn--secondary"
+                >
+                  Remove track
+                </button>
+              </div>
             </div>
           </div>
-        </div>
+        </section>
 
-        <div class="show-if-connected card bg-base-100 m-1 h-[300px] shadow-xl">
-          <div class="card-body">
-            <h2 class="card-title">Screen sharing</h2>
+        <section
+          class="show-if-connected rounded-2xl bg-card p-6 text-card-foreground"
+        >
+          <div class="flex flex-col gap-5">
+            <div class="flex items-center gap-4">
+              <span
+                class="grid size-10 flex-none place-items-center rounded-xl bg-fishjam-blue-30"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="size-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect width="20" height="14" x="2" y="3" rx="2" />
+                  <path d="M8 21h8" />
+                  <path d="M12 17v4" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="text-lg leading-snug font-semibold">
+                  Screen sharing
+                </h2>
+                <p class="mt-1 text-sm text-muted-foreground">
+                  Start picks a screen or a window; Add track sends it.
+                </p>
+              </div>
+            </div>
             <div id="screen-sharing-container"></div>
           </div>
-        </div>
-      </div>
-      <div class="show-if-connected card bg-base-100 m-1 w-[600px] shadow-xl">
-        <div class="card-body">
-          <div class="my-1 flex flex-row justify-center">
-            <button id="enumerate-devices-btn" class="btn-info btn m-1">
-              List video devices
-            </button>
+        </section>
+
+        <section
+          class="show-if-connected rounded-2xl bg-card p-6 text-card-foreground lg:col-span-2"
+        >
+          <div class="flex flex-col gap-5">
+            <div class="flex flex-wrap items-center gap-4">
+              <span
+                class="grid size-10 flex-none place-items-center rounded-xl bg-fishjam-blue-30"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="size-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"
+                  />
+                  <rect x="2" y="6" width="14" height="12" rx="2" />
+                </svg>
+              </span>
+              <div class="flex-1">
+                <h2 class="text-lg leading-snug font-semibold">Cameras</h2>
+                <p class="mt-1 text-sm text-muted-foreground">
+                  Each camera on this device, to start and send on its own.
+                </p>
+              </div>
+              <button
+                id="enumerate-devices-btn"
+                class="fjx-btn fjx-btn--primary"
+              >
+                List video devices
+              </button>
+            </div>
+
+            <div
+              id="video-players"
+              class="grid gap-6 empty:hidden md:grid-cols-2"
+            ></div>
           </div>
+        </section>
 
-          <div id="video-players"></div>
+        <div
+          id="remote-peers-container"
+          class="show-if-connected hidden lg:col-span-2"
+        >
+          <section
+            class="flex flex-col gap-5 rounded-2xl bg-card p-6 text-card-foreground"
+          >
+            <div class="flex items-center gap-4">
+              <span
+                class="grid size-10 flex-none place-items-center rounded-xl bg-fishjam-blue-30"
+              >
+                <svg
+                  xmlns="http://www.w3.org/2000/svg"
+                  class="size-5"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                  <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+                </svg>
+              </span>
+              <div>
+                <h2 class="text-lg leading-snug font-semibold">Remote peers</h2>
+                <p class="mt-1 text-sm text-muted-foreground">
+                  Everyone else in the room, with what they send.
+                </p>
+              </div>
+            </div>
+            <div id="remote-peers" class="flex flex-col gap-4"></div>
+          </section>
         </div>
-      </div>
-
-      <div id="remote-peers-container" class="show-if-connected m-1 hidden">
-        <div class="card-body">
-          <h2 class="card-title">Remote peers</h2>
-        </div>
-        <div id="remote-peers"></div>
-      </div>
+      </main>
     </div>
 
     <script type="module" src="/src/main.ts"></script>

@@ -9,22 +9,27 @@ export const MicrophoneSettings = () => {
   } = useMicrophone();
 
   return (
-    <div style={{ margin: "20px 0", display: "flex", gap: 12 }}>
-      <div style={{ display: "flex", flexDirection: "column" }}>
-        <label>Select microphone</label>
-
+    <div className="demo-row">
+      <label className="demo-field">
+        Select microphone
         <select
+          className="demo-input"
           onChange={(e) => {
             selectMicrophone(e.target.value);
           }}
         >
           {microphoneDevices.map((device) => (
-            <option value={device.deviceId}>{device.label}</option>
+            <option key={device.deviceId} value={device.deviceId}>
+              {device.label}
+            </option>
           ))}
         </select>
-      </div>
+      </label>
 
-      <button onClick={toggleMicrophoneMute}>
+      <button
+        className="fjx-btn fjx-btn--secondary"
+        onClick={toggleMicrophoneMute}
+      >
         {isMicrophoneMuted ? "Unmute microphone" : "Mute microphone"}
       </button>
     </div>
