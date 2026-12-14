@@ -12,6 +12,9 @@ import { type AppRouter, appRouter } from './router.js';
 
 const fastify = Fastify({
 	logger: { transport: { target: 'pino-pretty' } },
+	// tRPC batches calls into one path ("getEvents,getEvents,getStories,…"),
+	// which grows past Fastify's default limit of 100 characters and gets a 404.
+	routerOptions: { maxParamLength: 5000 },
 });
 
 await fastify.register(cors, {

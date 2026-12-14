@@ -1,43 +1,53 @@
+// fishjam-design-system 0.1.0 · registry/ui/popover.tsx
+// Copied from the Fishjam design system by `pnpm sync`: change it there.
+// sha256:23801b8880e1f58493e47ea67fd662f13e816302df204b25dfedb99ad2892404
+// Popover: a floating card with a light edge and no shadow, like the Select's
+// menu.
 import * as PopoverPrimitive from "@radix-ui/react-popover";
-import * as React from "react";
+import type { ComponentProps } from "react";
 
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 
-const Popover = PopoverPrimitive.Root;
+function Popover(props: ComponentProps<typeof PopoverPrimitive.Root>) {
+  return <PopoverPrimitive.Root data-slot="popover" {...props} />;
+}
 
-const PopoverTrigger = PopoverPrimitive.Trigger;
+function PopoverTrigger(
+  props: ComponentProps<typeof PopoverPrimitive.Trigger>,
+) {
+  return <PopoverPrimitive.Trigger data-slot="popover-trigger" {...props} />;
+}
 
-const PopoverAnchor = PopoverPrimitive.Anchor;
+function PopoverAnchor(props: ComponentProps<typeof PopoverPrimitive.Anchor>) {
+  return <PopoverPrimitive.Anchor data-slot="popover-anchor" {...props} />;
+}
 
-const PopoverContent = React.forwardRef<
-  React.ElementRef<typeof PopoverPrimitive.Content>,
-  React.ComponentPropsWithoutRef<typeof PopoverPrimitive.Content>
->(
-  (
-    {
-      className,
-      align = "center",
-      sideOffset = 4,
-      collisionPadding = 8,
-      ...props
-    },
-    ref,
-  ) => (
+function PopoverContent({
+  className,
+  align = "center",
+  sideOffset = 4,
+  ...props
+}: ComponentProps<typeof PopoverPrimitive.Content>) {
+  return (
     <PopoverPrimitive.Portal>
       <PopoverPrimitive.Content
-        ref={ref}
+        data-slot="popover-content"
         align={align}
         sideOffset={sideOffset}
-        collisionPadding={collisionPadding}
         className={cn(
-          "z-50 w-72 rounded-md border border-stone-200 bg-white p-2 text-stone-950 shadow-md outline-none data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 dark:border-stone-800 dark:bg-stone-950 dark:text-stone-50",
+          "z-50 w-72 origin-(--radix-popover-content-transform-origin) rounded-xl",
+          "border border-input bg-popover p-4 text-popover-foreground outline-hidden",
+          "data-[state=closed]:animate-out data-[state=open]:animate-in",
+          "data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0",
+          "data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-95",
+          "data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2",
+          "data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2",
           className,
         )}
         {...props}
       />
     </PopoverPrimitive.Portal>
-  ),
-);
-PopoverContent.displayName = PopoverPrimitive.Content.displayName;
+  );
+}
 
 export { Popover, PopoverAnchor, PopoverContent, PopoverTrigger };

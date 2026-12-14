@@ -5,6 +5,8 @@ import {
 } from "@fishjam-cloud/react-client";
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import { FishjamNav } from "./FishjamNav";
+
 type ChatMessage = {
   timestamp: number;
   sender: string;
@@ -118,59 +120,84 @@ export const App = () => {
     });
   };
 
+  const page = (card: React.ReactNode) => (
+    <div className="demo-page">
+      <header className="demo-header">
+        <FishjamNav />
+        <div className="demo-hero">
+          <span className="fjx-tag fjx-tag--lg">React SDK example</span>
+          <h1>Fishjam Chat</h1>
+          <p>Text messages between peers, sent over Fishjam data channels.</p>
+        </div>
+      </header>
+      <main className="demo-main">{card}</main>
+    </div>
+  );
+
   if (peerStatus === "idle" || peerStatus === "error") {
-    return (
-      <div style={styles.container}>
-        <h1 style={styles.title}>Fishjam Chat</h1>
+    return page(
+      <section className="demo-card">
+        <div className="demo-card-head">
+          <span className="demo-step">1</span>
+          <div>
+            <h2>Join a room</h2>
+            <p>Everyone who joins the same room sees the same messages.</p>
+          </div>
+        </div>
         {peerStatus === "error" && (
           <p style={styles.error}>Failed to connect. Please try again.</p>
         )}
-        <div style={styles.form}>
+        <div className="demo-row">
           <input
-            style={styles.input}
+            className="demo-input"
+            style={{ flex: "1 1 200px" }}
             type="text"
             placeholder="Room name"
             value={roomName}
             onChange={(e) => setRoomName(e.target.value)}
           />
           <input
-            style={styles.input}
+            className="demo-input"
+            style={{ flex: "1 1 200px" }}
             type="text"
             placeholder="Your name"
             value={username}
             onChange={(e) => setUsername(e.target.value)}
           />
           <button
-            style={styles.button}
+            className="fjx-btn fjx-btn--primary"
             onClick={handleJoin}
             disabled={!roomName || !username}
           >
             Join Room
           </button>
         </div>
-      </div>
+      </section>,
     );
   }
 
   if (peerStatus === "connecting") {
-    return (
-      <div style={styles.container}>
-        <p>Connecting...</p>
-      </div>
+    return page(
+      <section className="demo-card">
+        <p className="demo-note">Connecting...</p>
+      </section>,
     );
   }
 
-  return (
-    <div style={styles.container}>
-      <div style={styles.header}>
-        <h1 style={styles.title}>Fishjam Chat</h1>
-        <div style={styles.headerInfo}>
-          <span>Room: {roomName}</span>
-          <span>User: {currentUsername}</span>
-          <button style={styles.leaveButton} onClick={handleLeave}>
-            Leave
-          </button>
+  return page(
+    <section className="demo-card">
+      <div className="demo-card-head">
+        <span className="demo-step">2</span>
+        <div>
+          <h2>Room: {roomName}</h2>
+          <p>You are {currentUsername}</p>
         </div>
+        <button
+          className="fjx-btn fjx-btn--secondary demo-aside"
+          onClick={handleLeave}
+        >
+          Leave
+        </button>
       </div>
 
       <div style={styles.messagesContainer}>
@@ -194,9 +221,10 @@ export const App = () => {
         <div ref={messagesEndRef} />
       </div>
 
-      <div style={styles.inputContainer}>
+      <div className="demo-row">
         <input
-          style={styles.messageInput}
+          className="demo-input"
+          style={{ flex: 1, minWidth: 0 }}
           type="text"
           placeholder="Type a message..."
           value={inputValue}
@@ -205,136 +233,57 @@ export const App = () => {
           disabled={!dataChannelReady}
         />
         <button
-          style={styles.sendButton}
+          className="fjx-btn fjx-btn--primary"
           onClick={handleSend}
           disabled={!dataChannelReady || !inputValue.trim()}
         >
           Send
         </button>
       </div>
-    </div>
+    </section>,
   );
 };
 
 const styles: Record<string, React.CSSProperties> = {
-  container: {
-    display: "flex",
-    flexDirection: "column",
-    height: "50vh",
-    maxWidth: "600px",
-    margin: "0 auto",
-    padding: "16px",
-    fontFamily: "system-ui, sans-serif",
-  },
-  title: {
-    margin: "0 0 16px 0",
-    fontSize: "24px",
-  },
   error: {
-    color: "red",
-    marginBottom: "16px",
-  },
-  form: {
-    display: "flex",
-    flexDirection: "column",
-    gap: "12px",
-  },
-  input: {
-    padding: "12px",
-    fontSize: "16px",
-    border: "1px solid #ccc",
-    borderRadius: "4px",
-  },
-  button: {
-    padding: "12px",
-    fontSize: "16px",
-    backgroundColor: "#007bff",
-    color: "white",
-    border: "none",
-    borderRadius: "4px",
-    cursor: "pointer",
-  },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-    alignItems: "center",
-    marginBottom: "16px",
-    flexWrap: "wrap",
-    gap: "8px",
-  },
-  headerInfo: {
-    display: "flex",
-    gap: "16px",
-    alignItems: "center",
-    fontSize: "14px",
-    color: "#666",
-  },
-  leaveButton: {
-    padding: "6px 12px",
-    fontSize: "14px",
-    backgroundColor: "#dc3545",
-    color: "white",
-    border: "none",
-    borderRadius: "4px",
-    cursor: "pointer",
+    margin: 0,
+    color: "var(--colors-state-error)",
   },
   messagesContainer: {
-    flex: 1,
+    height: "360px",
     overflowY: "auto",
-    border: "1px solid #ccc",
-    borderRadius: "4px",
+    borderRadius: "var(--radii-xl)",
     padding: "12px",
-    marginBottom: "16px",
-    backgroundColor: "#f9f9f9",
+    backgroundColor: "var(--colors-fishjam-yellow-20)",
   },
   message: {
     marginBottom: "12px",
     padding: "8px 12px",
-    borderRadius: "8px",
+    borderRadius: "var(--radii-lg)",
     maxWidth: "80%",
   },
   ownMessage: {
-    backgroundColor: "#007bff",
-    color: "white",
+    backgroundColor: "var(--colors-bg-inverse)",
+    color: "var(--colors-text-inverse)",
     marginLeft: "auto",
   },
   otherMessage: {
-    backgroundColor: "#e9e9e9",
-    color: "black",
+    backgroundColor: "var(--colors-fishjam-blue-30)",
+    color: "var(--colors-text-default)",
     marginRight: "auto",
   },
   messageMeta: {
     display: "flex",
     justifyContent: "space-between",
-    fontSize: "12px",
+    fontSize: "var(--font-sizes-xs)",
     marginBottom: "4px",
     opacity: 0.8,
   },
   sender: {
-    fontWeight: "bold",
+    fontWeight: "var(--font-weights-bold)",
   },
   time: {},
   payload: {
     wordBreak: "break-word",
-  },
-  inputContainer: {
-    display: "flex",
-    gap: "8px",
-  },
-  messageInput: {
-    flex: 1,
-    padding: "12px",
-    fontSize: "16px",
-    border: "1px solid #ccc",
-    borderRadius: "4px",
-  },
-  sendButton: {
-    padding: "12px 24px",
-    fontSize: "16px",
-    backgroundColor: "#28a745",
-    color: "white",
-    border: "none",
-    borderRadius: "4px",
-    cursor: "pointer",
   },
 };

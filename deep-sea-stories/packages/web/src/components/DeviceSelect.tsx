@@ -39,11 +39,11 @@ export const DeviceSelect: FC<PropsWithChildren<DeviceSelectProps>> = ({
 			onValueChange={onSelectDevice}
 			defaultValue={defaultDevice?.deviceId}
 		>
-			<SelectTrigger className="font-display">
+			<SelectTrigger>
 				{children}
 				<SelectValue placeholder={placeholder} />
 			</SelectTrigger>
-			<SelectContent className="font-display">
+			<SelectContent>
 				{filteredDevices.map((device) => (
 					<SelectItem key={device.deviceId} value={device.deviceId}>
 						{device.label}

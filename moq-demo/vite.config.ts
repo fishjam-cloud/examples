@@ -6,6 +6,8 @@ import { workletInline } from "./vite-plugin-worklet";
 
 export default defineConfig({
 	root: "src",
+	// .env sits next to this file, not in the root above.
+	envDir: __dirname,
 	plugins: [tailwindcss(), solidPlugin(), workletInline()],
 	build: {
 		target: "esnext",

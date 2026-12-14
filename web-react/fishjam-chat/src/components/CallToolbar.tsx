@@ -48,9 +48,11 @@ export const CallToolbar = () => {
     leaveRoom();
   };
 
-  const MicIcon = !isMicrophoneMuted ? Mic : MicOff;
-  const CameraIcon = !isCameraOn ? Video : VideoOff;
-  const ScreenshareIcon = screenStream ? MonitorOff : MonitorUp;
+  const isMicrophoneLive = !isMicrophoneMuted && isMicrophoneOn;
+  // The icons show the state, like the button's fill: crossed out when off.
+  const MicIcon = isMicrophoneLive ? Mic : MicOff;
+  const CameraIcon = isCameraOn ? Video : VideoOff;
+  const ScreenshareIcon = screenStream ? MonitorUp : MonitorOff;
 
   const toggleScreenShare = async () => {
     if (screenStream) return stopStreaming();
@@ -62,43 +64,58 @@ export const CallToolbar = () => {
     }
   };
 
+  // The button sets icons to 16px unless they carry a size class; at 20px the
+  // icons keep lucide's own stroke, so they stay sharp.
   return (
-    <footer className="flex h-24 items-center justify-center gap-8 border-t border-stone-200">
+    <footer className="flex h-24 items-center justify-center gap-4 bg-card sm:gap-8">
       <SettingsSheet>
-        <Button className="mr-4 gap-2 text-xs" variant="default" asChild>
+        <Button className="sm:mr-4" size="icon" asChild>
           <div>
-            <Settings size={20} strokeWidth={"1.5px"} />
+            <Settings className="size-5" />
+            <span className="sr-only">Settings</span>
           </div>
         </Button>
       </SettingsSheet>
 
       <Button
-        className="gap-2 text-xs"
-        variant={!isMicrophoneMuted && isMicrophoneOn ? "default" : "outline"}
+        size="icon"
+        variant={isMicrophoneLive ? "default" : "outline"}
         onClick={toggleMicrophoneState}
+        aria-label="Microphone"
+        aria-pressed={isMicrophoneLive}
       >
-        <MicIcon size={20} strokeWidth={"1.5px"} />
+        <MicIcon className="size-5" />
       </Button>
 
       <Button
-        className="gap-2 text-xs"
+        size="icon"
         variant={isCameraOn ? "default" : "outline"}
         onClick={toggleCamera}
+        aria-label="Camera"
+        aria-pressed={isCameraOn}
       >
-        <CameraIcon size={20} strokeWidth={"1.5px"} />
-      </Button>
-
-      <Button className="gap-2 text-xs" onClick={toggleScreenShare}>
-        <ScreenshareIcon size={20} strokeWidth={"1.5px"} />
+        <CameraIcon className="size-5" />
       </Button>
 
       <Button
-        className="ml-4 gap-2 text-xs"
+        size="icon"
+        variant={screenStream ? "default" : "outline"}
+        onClick={toggleScreenShare}
+        aria-label="Share screen"
+        aria-pressed={!!screenStream}
+      >
+        <ScreenshareIcon className="size-5" />
+      </Button>
+
+      {/* On a phone the label goes and the icon stays, so the bar fits. */}
+      <Button
+        className="sm:ml-4"
         variant="destructive"
         onClick={onHangUp}
+        aria-label="Hang up"
       >
-        <PhoneOff size={20} strokeWidth={"1.5px"} />
-        <span>Hang up</span>
+        <PhoneOff className="size-5" />
+        <span className="hidden sm:inline">Hang up</span>
       </Button>
     </footer>
   );

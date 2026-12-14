@@ -103,7 +103,7 @@ const PromoWidget = () => {
 
 	return (
 		<div className="pointer-events-auto text-primary">
-			<div className="relative w-[min(22rem,_calc(100vw-2rem))] rounded-4xl shadow-amber-100/15 border border-border/80 bg-background/90 p-6 shadow-xl backdrop-blur-2xl">
+			<div className="relative w-[min(22rem,_calc(100vw-2rem))] rounded-3xl shadow-amber-100/15 border border-border/80 bg-background/90 p-6 shadow-xl backdrop-blur-2xl">
 				<button
 					type="button"
 					aria-label="Dismiss promo"
@@ -163,7 +163,7 @@ const PromoWidget = () => {
 						<Button
 							type="button"
 							onClick={handleGetPromo}
-							className="h-11 w-full text-sm font-display"
+							className="h-11 w-full text-sm"
 						>
 							Get a promo code
 						</Button>

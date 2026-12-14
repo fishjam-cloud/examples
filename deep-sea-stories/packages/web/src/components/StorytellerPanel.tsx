@@ -1,0 +1,188 @@
+import { Check, CircleX } from 'lucide-react';
+import type { FC } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useTRPCClient } from '@/contexts/trpc';
+import { useGameStatus } from '@/hooks/useGameStatus';
+import { cn } from '@/lib/utils';
+import AgentModeToggle from './AgentModeToggle';
+import AudioVisualizer from './AudioVisualizer';
+import GameTimer from './GameTimer';
+import { Lure } from './Lure';
+import LureButton from './LureButton';
+import StorySelectionPanel from './StorySelectionPanel';
+import { waterButton } from './styles';
+import { toast } from './toast';
+import { Button } from './ui/button';
+import VolumeSlider from './VolumeSlider';
+
+type StorytellerPanelProps = {
+	roomId: string;
+	userName: string;
+	agentStream?: MediaStream | null;
+	volume: number;
+	onVolumeChange: (volume: number) => void;
+	className?: string;
+};
+
+// The Storyteller: its lure, which swells with its voice, where the game
+// stands, and the one thing to do next (choose a story, start, cancel).
+// On a phone it is a compact grid; from 768px a column, in this order:
+// lure, status, voice, deafen, action, volume, with the timer in the corner.
+const StorytellerPanel: FC<StorytellerPanelProps> = ({
+	roomId,
+	userName,
+	agentStream,
+	volume,
+	onVolumeChange,
+	className,
+}) => {
+	const trpc = useTRPCClient();
+	const { isStorySelected, isGameActive, storyTitle, isAgentDeafened } =
+		useGameStatus(roomId);
+	const [isStoryPanelOpen, setIsStoryPanelOpen] = useState(false);
+	const [isCanceling, setIsCanceling] = useState(false);
+	const [isStarting, setIsStarting] = useState(false);
+	const lureRef = useRef<HTMLDivElement>(null);
+
+	useEffect(() => {
+		void trpc.getStories.query();
+	}, [trpc]);
+
+	const handleStartGame = async () => {
+		setIsStarting(true);
+		try {
+			await trpc.startStory.mutate({ roomId });
+			toast('Game started successfully', Check);
+		} catch (error) {
+			const errorMessage =
+				error instanceof Error ? error.message : 'Failed to start game';
+			toast(`Error: ${errorMessage}`, CircleX);
+		} finally {
+			setIsStarting(false);
+		}
+	};
+
+	const handleCancelGame = async () => {
+		setIsCanceling(true);
+		try {
+			await trpc.stopGame.mutate({ roomId });
+			toast('Game cancelled successfully', Check);
+		} catch (error) {
+			const errorMessage =
+				error instanceof Error ? error.message : 'Failed to cancel game';
+			toast(`Error: ${errorMessage}`, CircleX);
+		} finally {
+			setIsCanceling(false);
+		}
+	};
+
+	const setLevel = (level: number) => {
+		lureRef.current?.style.setProperty('--level', level.toFixed(3));
+	};
+
+	const status = !isStorySelected
+		? 'Choose a story to begin'
+		: !isGameActive
+			? 'Start when your crew is ready'
+			: isAgentDeafened
+				? "Deafened: it can't hear you"
+				: 'Listening: ask yes-or-no questions';
+
+	const action = 'h-10 flex-1 md:h-12 md:w-full md:flex-none';
+
+	return (
+		<section
+			aria-label="Storyteller"
+			className={cn(
+				'panel grid grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-3 gap-y-2 overflow-hidden p-3',
+				'md:relative md:flex md:min-h-0 md:flex-col md:items-stretch md:gap-3 md:p-5',
+				className,
+			)}
+		>
+			{/* From 768px the lure takes the room the column leaves it, up to 4rem. */}
+			<div className="grid place-items-center md:order-1 md:min-h-0 md:flex-1 md:[container-type:size]">
+				<Lure
+					ref={lureRef}
+					withStalk
+					className="size-9 md:size-[clamp(1.75rem,55cqh,4rem)]"
+				/>
+			</div>
+
+			{/* Positioned, so it is drawn over the lure's glow. */}
+			<div className="relative min-w-0 md:order-2 md:text-center">
+				<p className="text-[10px] font-semibold tracking-[0.2em] text-lure uppercase md:text-xs">
+					Storyteller
+				</p>
+				<p className="truncate font-display text-base md:text-xl md:whitespace-normal">
+					{storyTitle ?? 'No story yet'}
+				</p>
+				<p className="truncate text-xs text-muted-foreground md:text-sm md:whitespace-normal">
+					{status}
+				</p>
+			</div>
+
+			<div className="empty:hidden md:absolute md:top-4 md:left-4">
+				<GameTimer roomId={roomId} />
+			</div>
+
+			<AgentModeToggle roomId={roomId} className="md:order-4" />
+
+			<div className="col-span-4 h-6 md:order-3 md:h-10">
+				<AudioVisualizer stream={agentStream} onLevel={setLevel} />
+			</div>
+
+			<div className="col-span-4 flex gap-2 md:order-5 md:flex-col">
+				{!isStorySelected ? (
+					<LureButton
+						className={action}
+						onClick={() => setIsStoryPanelOpen(true)}
+					>
+						Choose a story
+					</LureButton>
+				) : isGameActive ? (
+					<Button
+						variant="outline"
+						className={cn(waterButton, action)}
+						onClick={handleCancelGame}
+						disabled={isCanceling}
+					>
+						{isCanceling ? 'Cancelling...' : 'Cancel the game'}
+					</Button>
+				) : (
+					<>
+						<LureButton
+							className={action}
+							onClick={handleStartGame}
+							disabled={isStarting}
+						>
+							{isStarting ? 'Starting...' : 'Start the game'}
+						</LureButton>
+						<Button
+							variant="outline"
+							className={cn(waterButton, action)}
+							onClick={() => setIsStoryPanelOpen(true)}
+						>
+							Change the story
+						</Button>
+					</>
+				)}
+			</div>
+
+			<VolumeSlider
+				volume={volume}
+				onVolumeChange={onVolumeChange}
+				label="Storyteller volume"
+				className="hidden md:order-6 md:flex"
+			/>
+
+			<StorySelectionPanel
+				isOpen={isStoryPanelOpen}
+				onClose={() => setIsStoryPanelOpen(false)}
+				roomId={roomId}
+				userName={userName}
+			/>
+		</section>
+	);
+};
+
+export default StorytellerPanel;

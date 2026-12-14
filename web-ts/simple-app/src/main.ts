@@ -42,22 +42,20 @@ const screenSharingContainer = document.querySelector<HTMLVideoElement>(
   "#screen-sharing-container",
 )!;
 const templateVideoPlayer = document.querySelector("#video-player-template")!;
-const ENCODINGS: Variant[] = [
-  Variant.VARIANT_LOW,
-  Variant.VARIANT_MEDIUM,
-  Variant.VARIANT_HIGH,
+// The simulcast variants, with the letter each has on the page.
+type Encoding = { variant: Variant; name: string };
+const ENCODINGS: Encoding[] = [
+  { variant: Variant.VARIANT_LOW, name: "l" },
+  { variant: Variant.VARIANT_MEDIUM, name: "m" },
+  { variant: Variant.VARIANT_HIGH, name: "h" },
 ];
 
 const elementsToShowIfConnected =
   document.querySelectorAll(".show-if-connected");
 elementsToShowIfConnected.forEach((e) => e.classList.add("hidden"));
 
-const borderActiveClasses = [
-  "border-success",
-  "border-4",
-  "rounded-3",
-  "border-solid",
-];
+// Marks a preview whose video is being sent to the room.
+const activeTrackClasses = ["ring-4", "ring-fishjam-blue-40"];
 
 const localVideoStream = createStream("🧪", "black", 24).stream;
 localVideo.srcObject = localVideoStream;
@@ -185,11 +183,11 @@ client.on("peerLeft", (peer) => {
 const setupSimulcastCheckbox = (
   element: DocumentFragment,
   trackId: string,
-  encoding: Variant,
+  encoding: Encoding,
 ) => {
   const simulcastInputL: HTMLInputElement | null =
     element.querySelector<HTMLInputElement>(
-      `.simulcast-input-radio-${encoding}`,
+      `.simulcast-input-radio-${encoding.name}`,
     );
   if (!simulcastInputL) return;
 
@@ -197,7 +195,7 @@ const setupSimulcastCheckbox = (
 
   simulcastInputL.addEventListener("click", () => {
     if (client.getRemoteTracks()[trackId]?.simulcastConfig?.enabled) {
-      client.setTargetTrackEncoding(trackId, encoding);
+      client.setTargetTrackEncoding(trackId, encoding.variant);
     } else {
       console.warn(
         "You cannot set 'targetTrackEncoding' on a track that doesn't have an active simulcast.",
@@ -271,7 +269,9 @@ client.on("trackReady", (ctx) => {
 
   container.appendChild(videoWrapper);
 
-  videoPlayer.srcObject = ctx.stream;
+  // ctx.stream holds every track of the peer, so a video given it would show
+  // one of them in each player: give each player its own track.
+  videoPlayer.srcObject = ctx.track ? new MediaStream([ctx.track]) : ctx.stream;
   videoPlayer.onloadedmetadata = () => {
     videoPlayer.play();
   };
@@ -299,7 +299,9 @@ client.on("trackAdded", (ctx) => {
     const activeEncodingElement = document.querySelector(
       `div[data-track-id="${ctx.trackId}"] .simulcast-active-encoding`,
     )!;
-    activeEncodingElement.innerHTML = `${ctx.encoding}`;
+    activeEncodingElement.innerHTML =
+      ENCODINGS.find(({ variant }) => variant === ctx.encoding)?.name ??
+      `${ctx.encoding}`;
   });
   ctx.on("voiceActivityChanged", () => {});
 });
@@ -317,7 +319,14 @@ client.on("bandwidthEstimationChanged", (_estimation) => {});
 
 client.on("tracksPriorityChanged", (_enabledTracks, _disabledTracks) => {});
 
-const FISHJAM_URL = "ws://localhost:5002";
+// The Fishjam to connect to: yours when .env sets VITE_FISHJAM_ID, otherwise
+// one running on this machine.
+const FISHJAM_ID = import.meta.env.VITE_FISHJAM_ID;
+const FISHJAM_URL = FISHJAM_ID
+  ? `wss://fishjam.io/api/v1/connect/${FISHJAM_ID}`
+  : "ws://localhost:5002";
+
+document.querySelector("#fishjam-url")!.textContent = `Fishjam: ${FISHJAM_URL}`;
 
 connectButton.addEventListener("click", () => {
   console.log("Connect");
@@ -376,12 +385,12 @@ const removeTrack = (track: Track) => {
 
 addTrackButton.addEventListener("click", async () => {
   remoteTracks.canvas = await addTrack(localVideoStream);
-  localVideo.classList.add(...borderActiveClasses);
+  localVideo.classList.add(...activeTrackClasses);
 });
 
 removeTrackButton.addEventListener("click", () => {
   removeTrack(remoteTracks.canvas);
-  localVideo.classList.remove(...borderActiveClasses);
+  localVideo.classList.remove(...activeTrackClasses);
 });
 
 enumerateDevicesButton.addEventListener("click", async () => {
@@ -390,22 +399,29 @@ enumerateDevicesButton.addEventListener("click", async () => {
     const videoPlayers = document.querySelector("#video-players")!;
     videoPlayers.innerHTML = "";
 
-    // Video devices views
-    result.forEach((device) => {
+    // Video devices views. Until the page may use the camera, the browser
+    // hides the names and ids, and Start opens the default camera.
+    const cameras = result.filter((device) => device.kind === "videoinput");
+    cameras.forEach((device) => {
       const clone =
         // @ts-ignore
         templateVideoPlayer.content.firstElementChild.cloneNode(true);
       const videoPlayer = clone.querySelector(".video-player");
 
-      clone.querySelector(".device-label").innerHTML = device.label;
-      clone.querySelector(".device-id").innerHTML = device.deviceId;
+      clone.querySelector(".device-label").textContent =
+        device.label || "Camera";
+      clone.querySelector(".device-id").textContent = device.deviceId;
 
       clone
         .querySelector(".start-template-btn")
         .addEventListener("click", () => {
           console.log("Start");
           navigator.mediaDevices
-            .getUserMedia({ video: true })
+            .getUserMedia({
+              video: device.deviceId
+                ? { deviceId: { exact: device.deviceId } }
+                : true,
+            })
             .then((stream) => {
               console.log("Connecting stream");
               videoPlayer.srcObject = stream;
@@ -431,14 +447,14 @@ enumerateDevicesButton.addEventListener("click", async () => {
           remoteTracks.cameras[device.deviceId] = await addTrack(
             videoPlayer.srcObject,
           );
-          videoPlayer.classList.add(...borderActiveClasses);
+          videoPlayer.classList.add(...activeTrackClasses);
         });
 
       clone
         .querySelector(".remove-track-template-btn")
         .addEventListener("click", () => {
           removeTrack(remoteTracks.cameras[device.deviceId]);
-          videoPlayer.classList.remove(...borderActiveClasses);
+          videoPlayer.classList.remove(...activeTrackClasses);
         });
 
       videoPlayers.appendChild(clone);
@@ -460,9 +476,16 @@ const screenSharingVideo = templateClone.querySelector(
 templateClone
   .querySelector(".start-template-btn")!
   .addEventListener("click", async () => {
-    const stream = await navigator.mediaDevices.getDisplayMedia(
-      SCREEN_SHARING_MEDIA_CONSTRAINTS,
-    );
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getDisplayMedia(
+        SCREEN_SHARING_MEDIA_CONSTRAINTS,
+      );
+    } catch (error) {
+      console.warn("Screen sharing did not start", error);
+      toastInfo("Screen sharing was cancelled or blocked");
+      return;
+    }
     console.log("Screen sharing stream");
     screenSharingVideo.srcObject = stream;
     await screenSharingVideo.play();
@@ -487,14 +510,14 @@ templateClone
     remoteTracks.screen = await addTrack(
       screenSharingVideo.srcObject as MediaStream,
     );
-    screenSharingVideo.classList.add(...borderActiveClasses);
+    screenSharingVideo.classList.add(...activeTrackClasses);
   });
 
 templateClone
   .querySelector(".remove-track-template-btn")!
   .addEventListener("click", () => {
     removeTrack(remoteTracks.screen);
-    screenSharingVideo.classList.remove(...borderActiveClasses);
+    screenSharingVideo.classList.remove(...activeTrackClasses);
   });
 
 (function hideRemotePeersIfEmpty() {

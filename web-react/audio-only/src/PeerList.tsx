@@ -7,22 +7,20 @@ export const PeerList = () => {
   const peersSpeaking = useVAD({ peerIds: remotePeers.map((p) => p.id) });
 
   if (!remotePeers.length) {
-    return <p>You're alone in the room.</p>;
+    return <p className="demo-note">You're alone in the room.</p>;
   }
 
   return (
-    <ul>
+    <ul className="demo-list">
       {remotePeers.map((peer) => (
-        <div key={peer.id}>
-          <p>
-            {`${peer.metadata?.server?.username}`}{" "}
-            {peersSpeaking[peer.id] && (
-              <span style={{ color: "red" }}>Speaking now</span>
-            )}
-          </p>
+        <li key={peer.id}>
+          {`${peer.metadata?.server?.username}`}
+          {peersSpeaking[peer.id] && (
+            <span className="fjx-tag fjx-tag--blue">Speaking now</span>
+          )}
 
           <AudioPlayer track={peer.microphoneTrack?.track} />
-        </div>
+        </li>
       ))}
     </ul>
   );

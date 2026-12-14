@@ -12,16 +12,26 @@ export function Toolbar({
   return (
     <div style={styles.bar}>
       <div>
-        <div style={styles.header}>Gemini x Fishjam Demo</div>
+        <div className="demo-brand demo-brand--small" style={styles.header}>
+          <img src="/fishjam-logo.svg" alt="Fishjam" />
+          <span className="demo-brand-x" aria-hidden="true">
+            ×
+          </span>
+          <img
+            src="/gemini-logo.svg"
+            alt="Gemini"
+            className="demo-brand-gemini"
+          />
+        </div>
         <span style={styles.roomLabel}>Room: {roomName}</span>
       </div>
       <div style={styles.actions}>
         {!agentActive && (
-          <button style={styles.agentBtn} onClick={onAddAgent}>
+          <button className="fjx-btn fjx-btn--primary" onClick={onAddAgent}>
             Add Agent
           </button>
         )}
-        <button style={styles.leaveBtn} onClick={onLeave}>
+        <button className="fjx-btn fjx-btn--secondary" onClick={onLeave}>
           Leave
         </button>
       </div>
@@ -32,41 +42,22 @@ export function Toolbar({
 const styles: Record<string, React.CSSProperties> = {
   bar: {
     display: "flex",
+    flexWrap: "wrap",
     justifyContent: "space-between",
     alignItems: "center",
+    gap: 12,
     padding: "16px 24px",
-    borderBottom: "1px solid #eee",
+    background: "var(--colors-fishjam-yellow-20)",
   },
   header: {
-    fontSize: 18,
-    fontWeight: 600,
-    color: "#111",
+    marginBottom: 6,
   },
   roomLabel: {
-    fontSize: 13,
-    color: "#666",
+    fontSize: "var(--font-sizes-sm)",
+    color: "var(--colors-text-soft)",
   },
   actions: {
     display: "flex",
     gap: 8,
-  },
-  agentBtn: {
-    padding: "6px 16px",
-    fontSize: 13,
-    fontWeight: 500,
-    background: "#111",
-    color: "#fff",
-    border: "none",
-    borderRadius: 6,
-    cursor: "pointer",
-  },
-  leaveBtn: {
-    padding: "6px 16px",
-    fontSize: 13,
-    background: "#fff",
-    color: "#e00",
-    border: "1px solid #e00",
-    borderRadius: 6,
-    cursor: "pointer",
   },
 };

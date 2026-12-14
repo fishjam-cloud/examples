@@ -8,8 +8,8 @@
     "dev": "vite",
     "build": "tsc && vite build",
     "preview": "vite preview",
-    "format": "prettier --write . --ignore-path ./.eslintignore",
-    "format:check": "prettier --check . --ignore-path ./.eslintignore",
+    "format": "prettier --write . --ignore-path ./.prettierignore",
+    "format:check": "prettier --check . --ignore-path ./.prettierignore",
     "lint": "eslint . --ext .ts,.tsx --fix",
     "lint:check": "eslint . --ext .ts,.tsx"
   },
@@ -28,6 +28,7 @@
     "eslint-plugin-prettier": "^5.5.1"
   },
   "dependencies": {
+    "@fishjam-cloud/design-system": "0.1.0",
     "@fishjam-cloud/ts-client": "0.31.0"
   },
   "lint-staged": {

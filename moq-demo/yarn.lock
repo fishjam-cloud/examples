@@ -417,6 +417,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"@fishjam-cloud/design-system@npm:0.1.0":
+  version: 0.1.0
+  resolution: "@fishjam-cloud/design-system@npm:0.1.0"
+  checksum: 10c0/24e0ef2ccbe012ef8ecba5178278e82be937ec53c4736a99b2eea0364cce689c574c1c706736bfb012aeb858a8d011ff2327d6ac6f14268011db6a9b5f044448
+  languageName: node
+  linkType: hard
+
 "@isaacs/fs-minipass@npm:^4.0.0":
   version: 4.0.1
   resolution: "@isaacs/fs-minipass@npm:4.0.1"
@@ -546,6 +553,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@moq/moq-demo@workspace:."
   dependencies:
+    "@fishjam-cloud/design-system": "npm:0.1.0"
     "@moq/publish": "npm:^0.4.5"
     "@moq/watch": "npm:^0.5.2"
     "@svta/cml-utils": "npm:1.4.0"

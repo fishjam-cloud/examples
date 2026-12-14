@@ -13,13 +13,17 @@ export const Lobby: FC<LobbyProps> = (props) => {
   const [roomName, setRoomName] = useState("");
   const [userName, setUserName] = useState("");
   const [loading, setLoading] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const { joinRoom } = useConnection();
   const { initializeDevices } = useInitializeDevices();
 
   const canJoin = roomName.trim() && userName.trim() && !loading;
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!canJoin) return;
     setLoading("Joining...");
+    setError(null);
     try {
       const trimmedPeerName = userName.trim();
       const trimmedRoomName = roomName.trim();
@@ -32,88 +36,108 @@ export const Lobby: FC<LobbyProps> = (props) => {
       props.onJoined(roomId, roomName);
       await initializeDevices();
       await joinRoom({ peerToken, peerMetadata: { name: trimmedPeerName } });
+    } catch (e) {
+      console.error(e);
+      setError(e instanceof Error ? e.message : String(e));
     } finally {
       setLoading(null);
     }
   };
 
+  // The frame of the small demos (demo.css): a cream header band, a light
+  // blue page and a white card.
   return (
-    <div style={styles.container}>
-      <h1 style={styles.title}>Gemini x Fishjam Demo</h1>
-      <p style={styles.subtitle}>Videoconference with a Gemini Live AI agent</p>
+    <div className="demo-page">
+      <header className="demo-header">
+        <h1 className="demo-brand">
+          <a
+            href="https://fishjam.swmansion.com"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <img src="/fishjam-logo.svg" alt="Fishjam" />
+          </a>
+          <span className="demo-brand-x" aria-hidden="true">
+            ×
+          </span>
+          <img
+            src="/gemini-logo.svg"
+            alt="Gemini"
+            className="demo-brand-gemini"
+          />
+        </h1>
+        <p>Videoconference with a Gemini Live AI agent</p>
+      </header>
 
-      <div style={styles.card}>
-        <input
-          style={styles.input}
-          placeholder="Room name"
-          value={roomName}
-          onChange={(e) => setRoomName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-          autoFocus
-        />
-        <input
-          style={styles.input}
-          placeholder="Your name"
-          value={userName}
-          onChange={(e) => setUserName(e.target.value)}
-          onKeyDown={(e) => e.key === "Enter" && handleSubmit()}
-        />
-        <button
-          style={styles.button}
-          onClick={handleSubmit}
-          disabled={!canJoin}
-        >
-          {loading || "Join"}
-        </button>
-      </div>
+      <main className="demo-main" style={styles.main}>
+        <form className="demo-card" onSubmit={handleSubmit}>
+          <div className="demo-card-head">
+            <span className="demo-step">
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                width="20"
+                height="20"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5" />
+                <rect x="2" y="6" width="14" height="12" rx="2" />
+              </svg>
+            </span>
+            <div>
+              <h2>Join a call</h2>
+              <p>
+                Everyone in the same room is in one call. Invite the agent once
+                you are in.
+              </p>
+            </div>
+          </div>
+
+          <label className="demo-field">
+            Room name
+            <input
+              className="demo-input"
+              value={roomName}
+              onChange={(e) => setRoomName(e.target.value)}
+              autoFocus
+            />
+          </label>
+          <label className="demo-field">
+            Your name
+            <input
+              className="demo-input"
+              value={userName}
+              onChange={(e) => setUserName(e.target.value)}
+            />
+          </label>
+          <button
+            className="fjx-btn fjx-btn--primary"
+            type="submit"
+            disabled={!canJoin}
+          >
+            {loading || "Join"}
+          </button>
+
+          {error && (
+            <p className="demo-note" style={styles.error}>
+              Could not join. Is the backend running? ({error})
+            </p>
+          )}
+        </form>
+      </main>
     </div>
   );
 };
 
 const styles: Record<string, React.CSSProperties> = {
-  container: {
-    display: "flex",
-    flexDirection: "column",
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: "100vh",
-    fontFamily:
-      '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif',
-    background: "#fff",
-    color: "#111",
+  main: {
+    width: "min(100% - 32px, 480px)",
   },
-  title: {
-    fontSize: 28,
-    fontWeight: 600,
-    marginBottom: 4,
-  },
-  subtitle: {
-    fontSize: 14,
-    color: "#666",
-    marginBottom: 32,
-  },
-  card: {
-    display: "flex",
-    flexDirection: "column",
-    gap: 12,
-    width: 320,
-    alignItems: "stretch",
-  },
-  input: {
-    padding: "10px 12px",
-    fontSize: 14,
-    border: "1px solid #ddd",
-    borderRadius: 6,
-    outline: "none",
-  },
-  button: {
-    padding: "10px 20px",
-    fontSize: 14,
-    fontWeight: 500,
-    background: "#111",
-    color: "#fff",
-    border: "none",
-    borderRadius: 6,
-    cursor: "pointer",
+  error: {
+    color: "var(--colors-state-error)",
   },
 };

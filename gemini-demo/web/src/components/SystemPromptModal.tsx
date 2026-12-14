@@ -26,11 +26,11 @@ export function SystemPromptModal({
           autoFocus
         />
         <div style={styles.actions}>
-          <button style={styles.cancelBtn} onClick={onClose}>
+          <button className="fjx-btn fjx-btn--secondary" onClick={onClose}>
             Cancel
           </button>
           <button
-            style={styles.startBtn}
+            className="fjx-btn fjx-btn--primary"
             onClick={() => onStart(prompt)}
             disabled={!prompt.trim()}
           >
@@ -46,15 +46,15 @@ const styles: Record<string, React.CSSProperties> = {
   overlay: {
     position: "fixed",
     inset: 0,
-    background: "rgba(0,0,0,0.4)",
+    background: "color-mix(in srgb, var(--colors-bg-inverse) 40%, transparent)",
     display: "flex",
     alignItems: "center",
     justifyContent: "center",
     zIndex: 100,
   },
   modal: {
-    background: "#fff",
-    borderRadius: 12,
+    background: "var(--colors-bg-surface)",
+    borderRadius: "var(--radii-2xl)",
     padding: 24,
     width: 480,
     maxWidth: "90vw",
@@ -64,41 +64,21 @@ const styles: Record<string, React.CSSProperties> = {
   },
   title: {
     margin: 0,
-    fontSize: 16,
-    fontWeight: 600,
+    fontSize: "var(--font-sizes-lg)",
+    fontWeight: "var(--font-weights-semibold)",
   },
   textarea: {
-    padding: "10px 12px",
-    fontSize: 13,
-    border: "1px solid #ddd",
-    borderRadius: 6,
+    padding: "12px 16px",
+    fontSize: "var(--font-sizes-sm)",
+    border: "1px solid var(--colors-border-emphasis)",
+    borderRadius: "var(--radii-lg)",
+    background: "transparent",
+    color: "inherit",
     resize: "vertical",
-    fontFamily: "inherit",
-    outline: "none",
-    lineHeight: 1.5,
   },
   actions: {
     display: "flex",
     justifyContent: "flex-end",
     gap: 8,
-  },
-  cancelBtn: {
-    padding: "8px 16px",
-    fontSize: 13,
-    background: "#fff",
-    color: "#666",
-    border: "1px solid #ddd",
-    borderRadius: 6,
-    cursor: "pointer",
-  },
-  startBtn: {
-    padding: "8px 16px",
-    fontSize: 13,
-    fontWeight: 500,
-    background: "#111",
-    color: "#fff",
-    border: "none",
-    borderRadius: 6,
-    cursor: "pointer",
   },
 };

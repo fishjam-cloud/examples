@@ -1,12 +1,13 @@
 import { Check, Languages, Loader2, Plus, Search } from "lucide-react";
 import { useMemo, useState } from "react";
 
+import { Input } from "@/components/ui/input";
 import {
   Popover,
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { cn } from "@/utils/cn";
+import { cn } from "@/lib/utils";
 import { formatProviderLabel } from "@/utils/translation";
 import type { TranslationOption } from "@/utils/types";
 
@@ -29,16 +30,16 @@ const TranslationMenuItem = ({
       aria-pressed={selected}
       onClick={onSelect}
       className={cn(
-        "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition hover:bg-stone-100 focus:bg-stone-100",
-        selected && "bg-stone-100",
+        "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-hidden transition hover:bg-accent focus:bg-accent",
+        selected && "bg-accent",
       )}
     >
-      <Icon size={14} className="shrink-0 text-stone-500" />
+      <Icon size={14} className="shrink-0 text-muted-foreground" />
       <span className="min-w-0 flex-1 truncate">{option.label}</span>
-      <span className="shrink-0 text-[10px] font-semibold uppercase text-stone-500">
+      <span className="shrink-0 text-xs font-semibold text-muted-foreground uppercase">
         {formatProviderLabel(option.provider)}
       </span>
-      {selected && <Check size={14} className="shrink-0 text-stone-900" />}
+      {selected && <Check size={14} className="shrink-0 text-foreground" />}
     </button>
   );
 };
@@ -111,7 +112,7 @@ export const TranslationMenu = ({
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="flex h-7 max-w-56 items-center gap-1 rounded-md bg-black/50 px-2 text-xs font-semibold text-white shadow-none outline-none hover:bg-black/70 focus:ring-2 focus:ring-white"
+          className="flex h-7 max-w-56 items-center gap-1 rounded-md bg-fishjam-almost-black/50 px-2 text-xs font-semibold text-white outline-hidden hover:bg-fishjam-almost-black/70 focus-visible:ring-2 focus-visible:ring-white"
         >
           <Languages size={14} className="shrink-0" />
           <span className="min-w-0 truncate">
@@ -126,27 +127,28 @@ export const TranslationMenu = ({
       <PopoverContent
         align="start"
         aria-label="Audio language"
-        className="max-h-[var(--radix-popover-content-available-height)] overflow-y-auto text-stone-900"
+        collisionPadding={8}
+        className="max-h-(--radix-popover-content-available-height) overflow-y-auto p-2"
       >
         <button
           type="button"
           aria-pressed={!selectedTranslation}
           onClick={() => select(undefined)}
           className={cn(
-            "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-none transition hover:bg-stone-100 focus:bg-stone-100",
-            !selectedTranslation && "bg-stone-100",
+            "flex w-full items-center gap-2 rounded-sm px-2 py-1.5 text-left text-sm outline-hidden transition hover:bg-accent focus:bg-accent",
+            !selectedTranslation && "bg-accent",
           )}
         >
-          <Languages size={14} className="shrink-0 text-stone-500" />
+          <Languages size={14} className="shrink-0 text-muted-foreground" />
           <span className="min-w-0 flex-1 truncate">Original</span>
           {!selectedTranslation && (
-            <Check size={14} className="shrink-0 text-stone-900" />
+            <Check size={14} className="shrink-0 text-foreground" />
           )}
         </button>
 
         {activeTranslations.length > 0 && (
           <div className="mt-2">
-            <p className="px-2 pb-1 text-[10px] font-semibold uppercase tracking-wide text-stone-500">
+            <p className="px-2 pb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               Active
             </p>
             <div className="space-y-0.5">
@@ -163,23 +165,23 @@ export const TranslationMenu = ({
         )}
 
         {requestableTranslations.length > 0 && (
-          <div className="mt-2 border-t border-stone-100 pt-2">
+          <div className="mt-2 border-t border-border pt-2">
             <div className="relative">
               <Search
                 size={14}
-                className="pointer-events-none absolute left-2 top-1/2 -translate-y-1/2 text-stone-400"
+                className="pointer-events-none absolute top-1/2 left-2 -translate-y-1/2 text-muted-foreground"
               />
-              <input
+              <Input
                 value={languageQuery}
                 onChange={(event) => setLanguageQuery(event.target.value)}
                 aria-label="Search languages"
-                className="h-8 w-full rounded-sm border border-stone-200 bg-white pl-7 pr-2 text-sm outline-none focus:border-stone-400"
+                className="h-8 pr-2 pl-7 text-sm"
                 placeholder="Search languages"
               />
             </div>
 
             {selectedTranslationPending && (
-              <div className="mt-2 flex items-center gap-2 rounded-sm bg-amber-50 px-2 py-1.5 text-xs font-medium text-amber-800">
+              <div className="mt-2 flex items-center gap-2 rounded-sm bg-fishjam-yellow-30 px-2 py-1.5 text-xs font-medium text-fishjam-almost-black">
                 <Loader2 className="shrink-0 animate-spin" size={12} />
                 <span className="min-w-0 truncate">
                   {selectedTranslation.label} waiting for catalog
@@ -198,7 +200,7 @@ export const TranslationMenu = ({
                   />
                 ))
               ) : (
-                <p className="px-2 py-2 text-sm text-stone-500">
+                <p className="px-2 py-2 text-sm text-muted-foreground">
                   No matching languages
                 </p>
               )}

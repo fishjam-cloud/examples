@@ -13,6 +13,7 @@
 		"format": "prettier --write \"src/**/*.{ts,tsx}\""
 	},
 	"dependencies": {
+		"@fishjam-cloud/design-system": "0.1.0",
 		"@moq/publish": "^0.4.5",
 		"@moq/watch": "^0.5.2",
 		"@svta/cml-utils": "1.4.0",

@@ -1,4 +1,4 @@
-import { VolumeOff } from 'lucide-react';
+import { MicOff } from 'lucide-react';
 import type { FC } from 'react';
 
 export type RemotePeerOverlayProps = {
@@ -7,7 +7,7 @@ export type RemotePeerOverlayProps = {
 
 export const RemotePeerOverlay: FC<RemotePeerOverlayProps> = ({ isMuted }) =>
 	isMuted && (
-		<div className="absolute border-2 border-foreground rounded-full bg-background m-2 p-2 top-0 right-0 flex justify-center">
-			<VolumeOff size={24} />
+		<div className="chip absolute top-2 right-2 p-1.5 text-destructive">
+			<MicOff className="size-4" aria-label="Muted" />
 		</div>
 	);

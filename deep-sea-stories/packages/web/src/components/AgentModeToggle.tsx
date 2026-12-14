@@ -2,14 +2,17 @@ import { Check, CircleX, EarOff, Headphones } from 'lucide-react';
 import { type FC, useEffect, useState } from 'react';
 import { useTRPCClient } from '@/contexts/trpc';
 import { useAgentEvents } from '@/hooks/useAgentEvents';
+import { cn } from '@/lib/utils';
+import { waterButton } from './styles';
+import { toast } from './toast';
 import { Button } from './ui/button';
-import { toast } from './ui/sonner';
 
 type AgentModeToggleProps = {
 	roomId: string;
+	className?: string;
 };
 
-const AgentModeToggle: FC<AgentModeToggleProps> = ({ roomId }) => {
+const AgentModeToggle: FC<AgentModeToggleProps> = ({ roomId, className }) => {
 	const trpcClient = useTRPCClient();
 	const events = useAgentEvents(roomId);
 	const [isAiMuted, setIsAiMuted] = useState(false);
@@ -54,27 +57,27 @@ const AgentModeToggle: FC<AgentModeToggleProps> = ({ roomId }) => {
 		return null;
 	}
 
+	// An icon on a phone, a labelled button from 768px.
+	const label = isAiMuted ? 'Undeafen Agent' : 'Deafen Agent';
+	const Icon = isAiMuted ? Headphones : EarOff;
+
 	return (
-		<div className="flex justify-center px-2">
-			<Button
-				onClick={toggleAiMute}
-				disabled={isMutating}
-				variant="outline"
-				className="flex items-center gap-2 px-4 h-10 w-full"
-			>
-				{isAiMuted ? (
-					<>
-						<Headphones size={16} />
-						<span>Undeafen Agent</span>
-					</>
-				) : (
-					<>
-						<EarOff size={16} />
-						<span>Deafen Agent</span>
-					</>
-				)}
-			</Button>
-		</div>
+		<Button
+			onClick={toggleAiMute}
+			disabled={isMutating}
+			variant="outline"
+			size="sm"
+			aria-label={label}
+			className={cn(
+				waterButton,
+				'h-9 w-9 px-0 md:h-10 md:w-full md:px-4',
+				isAiMuted && 'border-destructive/60 text-destructive',
+				className,
+			)}
+		>
+			<Icon />
+			<span className="hidden md:inline">{label}</span>
+		</Button>
 	);
 };
 

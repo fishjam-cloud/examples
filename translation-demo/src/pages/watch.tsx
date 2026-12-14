@@ -61,15 +61,16 @@ function WatchPage() {
       onStartOwn={() => navigate("/")}
       playOverlay={
         started ? undefined : (
-          <div className="absolute inset-0 z-40 flex items-center justify-center rounded-lg bg-[#FCF6E7]/70 backdrop-blur-sm">
+          <div className="absolute inset-0 z-40 flex items-center justify-center">
             <Button
               size="lg"
-              className="h-20 w-20 rounded-full p-0 shadow-lg"
+              variant="secondary"
+              className="size-20 rounded-full p-0"
               disabled={!name}
               aria-label="Play"
               onClick={() => setStarted(true)}
             >
-              <Play size={32} className="translate-x-0.5" />
+              <Play className="size-8 translate-x-0.5" />
             </Button>
           </div>
         )

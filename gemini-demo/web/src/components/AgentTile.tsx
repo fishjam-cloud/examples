@@ -29,7 +29,9 @@ export function AgentTile({
 
       <audio ref={agentAudioRef} playsInline autoPlay />
 
-      <div style={styles.name}>Gemini Agent</div>
+      <div className="fjx-tag fjx-tag--blue" style={styles.name}>
+        Gemini Agent
+      </div>
       <style>{`
         @keyframes agent-pulse {
           0%, 100% { transform: scale(1); }
@@ -43,28 +45,22 @@ export function AgentTile({
 const styles: Record<string, React.CSSProperties> = {
   tile: {
     position: "relative",
-    background: "#eee",
-    border: "1px solid #ddd",
-    borderRadius: 10,
+    background: "var(--colors-bg-surface)",
+    borderRadius: "var(--radii-2xl)",
     overflow: "hidden",
     display: "flex",
     flexDirection: "column",
     alignItems: "center",
     justifyContent: "center",
-    height: 560,
+    aspectRatio: "4 / 3",
   },
   logo: {
-    width: 64,
-    height: 64,
+    width: 96,
+    height: 96,
   },
   name: {
     position: "absolute",
     bottom: 8,
     left: 10,
-    fontSize: 13,
-    color: "#fff",
-    background: "rgba(0,0,0,0.5)",
-    padding: "2px 8px",
-    borderRadius: 4,
   },
 };

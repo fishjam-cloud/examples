@@ -32,13 +32,13 @@ export const ConnectForm = () => {
   }
 
   return (
-    <Card className="flex-grow mt-4 w-full max-w-lg">
+    <Card className="flex-grow mt-4 w-full max-w-lg border-0">
       <CardContent className="space-y-2">
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-2">
           <div className="flex w-full items-end space-x-2">
             <div className="flex-1 space-y-1.5">
               <Label htmlFor="fishjam-id">
-                Fishjam ID<span className="text-red-500">*</span>
+                Fishjam ID<span className="text-destructive">*</span>
               </Label>
               <Input
                 id="fishjam-id"
@@ -50,7 +50,7 @@ export const ConnectForm = () => {
             </div>
             <div className="flex-1 space-y-1.5">
               <Label htmlFor="sandbox-api-url">
-                Sandbox API URL<span className="text-red-500">*</span>
+                Sandbox API URL<span className="text-destructive">*</span>
               </Label>
               <Input
                 id="sandbox-api-url"
@@ -77,7 +77,7 @@ export const ConnectForm = () => {
             )}
           </div>
           {form.formState.errors.fishjamId ? (
-            <p className="text-red-500 text-xs">
+            <p className="text-destructive text-xs">
               {form.formState.errors.fishjamId.message}
             </p>
           ) : (
@@ -86,7 +86,7 @@ export const ConnectForm = () => {
               <a
                 href="https://fishjam.io/app/"
                 target="_blank"
-                className="underline"
+                className="text-link underline"
               >
                 Fishjam Dashboard
               </a>

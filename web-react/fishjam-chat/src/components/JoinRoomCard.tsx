@@ -4,7 +4,7 @@ import {
   useInitializeDevices,
   useSandbox,
 } from "@fishjam-cloud/react-client";
-import { Loader2, MessageCircleWarning } from "lucide-react";
+import { Loader2, MessageCircleWarning, Users } from "lucide-react";
 import type { FC } from "react";
 import { useCallback, useEffect } from "react";
 import { useForm } from "react-hook-form";
@@ -118,11 +118,22 @@ export const JoinRoomCard: FC<Props> = ({ onFishjamIdChange, ...props }) => {
 
   return (
     <Card {...props}>
-      <form onSubmit={form.handleSubmit(onJoinRoom)}>
-        <CardHeader>
-          <CardTitle>Fishjam Chat</CardTitle>
-          <CardDescription>Fill out the form to join the call.</CardDescription>
-          {error && <CardFooter className="text-red-500">{error}</CardFooter>}
+      <form
+        onSubmit={form.handleSubmit(onJoinRoom)}
+        className="flex flex-col gap-6"
+      >
+        <CardHeader className="flex items-center gap-4">
+          {/* The light blue icon tile of the Fishjam site's product cards. */}
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-fishjam-blue-30">
+            <Users className="size-6" aria-hidden />
+          </span>
+          <div className="space-y-1.5">
+            <CardTitle>Fishjam Chat</CardTitle>
+            <CardDescription>
+              Fill out the form to join the call.
+            </CardDescription>
+            {error && <p className="text-sm text-destructive">{error}</p>}
+          </div>
         </CardHeader>
 
         <CardContent>
@@ -207,7 +218,7 @@ export const JoinRoomCard: FC<Props> = ({ onFishjamIdChange, ...props }) => {
           <Button
             disabled={form.formState.isSubmitting}
             type="submit"
-            className="w-24"
+            className="min-w-28"
           >
             {form.formState.isSubmitting ? (
               <Loader2 className="animate-spin" />

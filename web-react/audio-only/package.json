@@ -13,6 +13,7 @@
     "format:check": "prettier --check ."
   },
   "dependencies": {
+    "@fishjam-cloud/design-system": "0.1.0",
     "@fishjam-cloud/react-client": "0.31.0",
     "react": "19.1.0",
     "react-dom": "19.1.0"

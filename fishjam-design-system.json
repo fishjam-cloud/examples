@@ -1,0 +1,72 @@
+{
+  "version": "0.1.0",
+  "apps": [
+    {
+      "dir": "web-react/livestreaming",
+      "components": {
+        "dir": "src/components/ui",
+        "items": [
+          "alert",
+          "button",
+          "card",
+          "input",
+          "label",
+          "select",
+          {
+            "name": "sonner",
+            "file": "toaster.tsx"
+          }
+        ]
+      }
+    },
+    {
+      "dir": "web-react/fishjam-chat",
+      "components": {
+        "dir": "src/components/ui",
+        "items": [
+          "accordion",
+          "badge",
+          "button",
+          "card",
+          "input",
+          "label",
+          "select",
+          "sheet",
+          {
+            "name": "sonner",
+            "file": "toaster.tsx"
+          }
+        ]
+      }
+    },
+    {
+      "dir": "translation-demo",
+      "components": {
+        "dir": "src/components/ui",
+        "items": [
+          "badge",
+          "button",
+          "card",
+          "input",
+          "label",
+          "popover",
+          "select",
+          "sonner"
+        ]
+      }
+    },
+    {
+      "dir": "deep-sea-stories/packages/web",
+      "components": {
+        "dir": "src/components/ui",
+        "items": [
+          "button",
+          "input",
+          "label",
+          "select",
+          "sonner"
+        ]
+      }
+    }
+  ]
+}

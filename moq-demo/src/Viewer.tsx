@@ -1,6 +1,7 @@
 import { createSignal, Show } from "solid-js";
 import "@moq/watch/ui";
 import "@moq/watch/element";
+import { CardHead } from "./CardHead";
 
 interface Props {
   streamName: string;
@@ -21,7 +22,9 @@ export default function Viewer(props: Props) {
         `${props.sandboxApiUrl}/moq/${encodeURIComponent(props.streamName)}/subscriber`,
       );
       if (!res.ok) throw new Error(await res.text());
-      const { connection_url } = (await res.json()) as { connection_url: string };
+      const { connection_url } = (await res.json()) as {
+        connection_url: string;
+      };
       watchEl.setAttribute("url", connection_url);
       watchEl.setAttribute("name", props.streamName);
       setConnected(true);
@@ -38,17 +41,22 @@ export default function Viewer(props: Props) {
   }
 
   return (
-    <div class="bg-card text-card-foreground flex flex-col gap-6 rounded-xl border py-6 shadow-sm">
-      {/* Card header */}
-      <div class="px-6 space-y-1.5">
-        <div class="leading-none font-semibold">Livestream Viewer</div>
-        <div class="text-muted-foreground text-sm">Watch the live stream</div>
-      </div>
+    <section class="flex flex-col gap-6 rounded-2xl bg-card p-6 text-card-foreground">
+      <CardHead
+        title="Livestream Viewer"
+        description="Watch the live stream"
+        icon={
+          <>
+            <path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" />
+            <circle cx="12" cy="12" r="3" />
+          </>
+        }
+      />
 
       {/* Card content */}
-      <div class="px-6 space-y-4">
+      <div class="space-y-4">
         <Show when={error()}>
-          <div class="flex items-start gap-2 rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">
+          <div class="flex items-start gap-2 rounded-xl bg-muted px-4 py-3 text-sm text-destructive">
             <span class="mt-0.5 shrink-0">⚠</span>
             <span>{error()}</span>
           </div>
@@ -60,14 +68,14 @@ export default function Viewer(props: Props) {
            * always in the DOM so `ref` is valid before the user clicks Connect.
            */}
           <Show when={!connected()}>
-            <div class="relative overflow-hidden rounded-lg bg-input/30 aspect-video flex items-center justify-center text-sm text-muted-foreground">
+            <div class="relative flex aspect-video items-center justify-center overflow-hidden rounded-xl bg-fishjam-yellow-20 text-sm text-soft">
               Stream will appear here
             </div>
           </Show>
           <div classList={{ hidden: !connected() }}>
             <moq-watch-ui>
               <moq-watch ref={watchEl} muted jitter="100" reload>
-                <canvas style="width: 100%; height: auto; border-radius: var(--radius-md);" />
+                <canvas style="width: 100%; height: auto; border-radius: var(--radii-xl);" />
               </moq-watch>
             </moq-watch-ui>
           </div>
@@ -75,7 +83,7 @@ export default function Viewer(props: Props) {
       </div>
 
       {/* Card footer */}
-      <div class="px-6 mt-auto">
+      <div class="mt-auto">
         <Show
           when={connected()}
           fallback={
@@ -83,7 +91,7 @@ export default function Viewer(props: Props) {
               type="button"
               onClick={connect}
               disabled={!props.streamName || !props.sandboxApiUrl || loading()}
-              class="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all disabled:pointer-events-none disabled:opacity-50 bg-primary text-primary-foreground shadow-xs hover:bg-primary/90 h-9 px-4 py-2 w-full"
+              class="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent text-base font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring h-12 w-full bg-primary px-4 text-primary-foreground hover:bg-primary-hover active:bg-primary-active"
             >
               {loading() ? "Connecting…" : "Connect to Stream"}
             </button>
@@ -92,12 +100,12 @@ export default function Viewer(props: Props) {
           <button
             type="button"
             onClick={disconnect}
-            class="inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-md text-sm font-medium transition-all bg-destructive text-white shadow-xs hover:bg-destructive/90 h-9 px-4 py-2 w-full"
+            class="inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-md border border-transparent text-base font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring h-12 w-full bg-destructive px-4 text-on-inverse hover:bg-destructive/90"
           >
             Disconnect
           </button>
         </Show>
       </div>
-    </div>
+    </section>
   );
 }

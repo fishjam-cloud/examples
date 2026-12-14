@@ -22,12 +22,12 @@ export default function CopyButton({
 
 	return (
 		<Button
-			className={cn('flex gap-4', className)}
+			className={cn('flex gap-2', className)}
 			{...buttonProps}
 			onClick={copyToClipboard}
 		>
 			{children}
-			<Copy size={24} className="rotate-y-180" />
+			<Copy className="rotate-y-180" />
 		</Button>
 	);
 }
