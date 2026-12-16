@@ -458,7 +458,8 @@ const EventNotifier: FC<EventNotifierProps> = ({
 		stickToBottom.current = true;
 		try {
 			await trpc.postMessage.mutate({ roomId, userName, text });
-			setDraft('');
+			// Unless the next message is already being typed.
+			setDraft((current) => (current === draft ? '' : current));
 		} catch {
 			toast(copy.sendFailed, CircleX);
 		} finally {

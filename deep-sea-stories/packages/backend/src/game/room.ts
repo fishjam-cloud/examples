@@ -186,10 +186,7 @@ export class GameRoom {
 			this.notifierService,
 			this.roomId,
 			(peerId) => this.getPlayerName(peerId),
-			{
-				onPlayerMessage: (text) => factLog.playerSaid(text),
-				onStorytellerMessage: (text) => factLog.storytellerSaid(text),
-			},
+			(asked, answer) => factLog.answered(asked, answer),
 		);
 
 		this.gameSession = new GameSession(

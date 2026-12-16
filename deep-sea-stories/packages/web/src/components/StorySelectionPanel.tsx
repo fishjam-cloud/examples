@@ -3,12 +3,14 @@ import {
 	type Narrator,
 	type StoryData,
 } from '@deep-sea-stories/common';
+import { useQueryClient } from '@tanstack/react-query';
 import { Check, X } from 'lucide-react';
 import type { FC } from 'react';
 import { useEffect, useState } from 'react';
 import { useI18n } from '@/contexts/Language';
-import { useTRPCClient } from '@/contexts/trpc';
+import { useTRPC, useTRPCClient } from '@/contexts/trpc';
 import { useGameStatus } from '@/hooks/useGameStatus';
+import { storiesQuery } from '@/hooks/useStories';
 import { cn } from '@/lib/utils';
 import LureButton from './LureButton';
 import NarratorPicker from './NarratorPicker';
@@ -38,7 +40,9 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 	userName,
 	onStorySelected,
 }) => {
+	const trpc = useTRPC();
 	const trpcClient = useTRPCClient();
+	const queryClient = useQueryClient();
 	const { language, t } = useI18n();
 	const { narrator: currentNarrator } = useGameStatus();
 	const [selectedStoryId, setSelectedStoryId] = useState<number | null>(null);
@@ -61,7 +65,7 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 		const fetchStories = async () => {
 			setIsLoadingStories(true);
 			try {
-				const fetchedStories = await trpcClient.getStories.query();
+				const fetchedStories = await queryClient.fetchQuery(storiesQuery(trpc));
 				setStories(fetchedStories);
 			} catch (error) {
 				console.error('Failed to fetch stories:', error);
@@ -72,7 +76,7 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 		};
 
 		fetchStories();
-	}, [isOpen, trpcClient, t]);
+	}, [isOpen, queryClient, trpc, t]);
 
 	const handleStartStory = async () => {
 		if (!selectedStoryId) return;

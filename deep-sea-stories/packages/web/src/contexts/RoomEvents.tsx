@@ -100,16 +100,25 @@ export const RoomEventsProvider: FC<PropsWithChildren<{ roomId: string }>> = ({
 				if (!active) return;
 
 				setState({ ...initialState, events: pastEvents });
+				let lastId = Number(lastEventId ?? 0);
 
 				subscription = trpcClient.Notifications.subscribe(
 					{ roomId, lastEventId },
 					{
 						onData: (data: unknown) => {
-							// Kept events come with an id ({ id, data }), live ones bare.
-							const event =
-								data && typeof data === 'object' && 'data' in data
-									? (data as { data: AgentEvent }).data
-									: (data as AgentEvent);
+							// Live events come bare, kept ones with an id.
+							if (!data || typeof data !== 'object' || !('data' in data)) {
+								setState((current) => apply(current, data as AgentEvent));
+								return;
+							}
+							const { id, data: event } = data as {
+								id: string;
+								data: AgentEvent;
+							};
+							// After a reconnect some come again: a live event makes the
+							// tRPC client forget the last id it got.
+							if (Number(id) <= lastId) return;
+							lastId = Number(id);
 							setState((current) => apply(current, event));
 						},
 						onError: (error: unknown) => {

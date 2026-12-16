@@ -7,6 +7,7 @@ export {
 	MESSAGE_MAX_LENGTH,
 	NARRATORS,
 	type Narrator,
+	PLAYER_NAME_MAX_LENGTH,
 	polishPlural,
 	ROOM_PLAYERS_LIMIT,
 } from './constants.js';

@@ -3,14 +3,19 @@ import {
 	LANGUAGES,
 	MESSAGE_MAX_LENGTH,
 	NARRATORS,
+	PLAYER_NAME_MAX_LENGTH,
 } from '@deep-sea-stories/common';
 import z from 'zod';
+
+// One rule wherever a name comes in: a player who could join can also write,
+// under the same name.
+const playerNameSchema = z.string().trim().min(1).max(PLAYER_NAME_MAX_LENGTH);
 
 export const getRoomInputSchema = z.object({ roomId: z.string() });
 
 export const createPeerInputSchema = z.object({
 	roomId: z.string(),
-	name: z.string(),
+	name: playerNameSchema,
 });
 
 export const selectStoryInputSchema = z.object({
@@ -19,7 +24,7 @@ export const selectStoryInputSchema = z.object({
 	// The Storyteller tells the story in it.
 	language: z.enum(LANGUAGES).default('en'),
 	narrator: z.enum(NARRATORS).default(DEFAULT_NARRATOR),
-	userName: z.string(),
+	userName: playerNameSchema,
 });
 
 export const narratorSampleInputSchema = z.object({
@@ -42,6 +47,6 @@ export const voiceAgentMuteInputSchema = z.object({
 
 export const postMessageInputSchema = z.object({
 	roomId: z.string(),
-	userName: z.string().trim().min(1).max(64),
+	userName: playerNameSchema,
 	text: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH),
 });

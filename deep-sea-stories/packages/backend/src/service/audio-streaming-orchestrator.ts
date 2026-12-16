@@ -39,12 +39,9 @@ const rms = (audio: Buffer) => {
 	return samples ? Math.sqrt(sum / samples) : 0;
 };
 
-// Who else follows the conversation, message by message: what the players
-// asked the Storyteller (said or typed), and what it answered.
-export interface ConversationListener {
-	onPlayerMessage: (text: string) => void;
-	onStorytellerMessage: (text: string) => void;
-}
+// Who else follows the conversation: what the players asked the Storyteller
+// (said or typed), and what it answered.
+export type AnswerListener = (asked: string, answer: string) => void;
 
 // Between the players and the Storyteller. Of the players talking at once, the
 // first one to speak has the Storyteller's ear until they stop; the others are
@@ -61,7 +58,7 @@ export class AudioStreamingOrchestrator {
 	private roomId: RoomId;
 	private notifierService: NotifierService;
 	private getPlayerName: (peerId: PeerId) => string | undefined;
-	private listener: ConversationListener | undefined;
+	private onAnswer: AnswerListener | undefined;
 	private vadTimeout: NodeJS.Timeout | null = null;
 
 	// Each player's latest audio, sent ahead of them when they are heard.
@@ -89,7 +86,7 @@ export class AudioStreamingOrchestrator {
 		notifierService: NotifierService,
 		roomId: RoomId,
 		getPlayerName: (peerId: PeerId) => string | undefined,
-		listener?: ConversationListener,
+		onAnswer?: AnswerListener,
 	) {
 		this.voiceAgentSession = voiceAgentSession;
 		this.fishjamAgent = fishjamAgent;
@@ -98,7 +95,7 @@ export class AudioStreamingOrchestrator {
 		this.roomId = roomId;
 		this.notifierService = notifierService;
 		this.getPlayerName = getPlayerName;
-		this.listener = listener;
+		this.onAnswer = onAnswer;
 
 		this.fishjamTrack = fishjamAgent.createTrack({
 			channels: 1,
@@ -135,6 +132,7 @@ export class AudioStreamingOrchestrator {
 
 	setMuted(muted: boolean): void {
 		this.isInputMuted = muted;
+		if (muted) this.preRoll.clear();
 		// Nobody is heard while it is deaf, so nobody holds the floor.
 		if (muted && this.activeSpeaker) {
 			if (this.vadTimeout) {
@@ -150,8 +148,7 @@ export class AudioStreamingOrchestrator {
 
 	// A message typed by a player, for the Storyteller to answer.
 	askStoryteller(name: string, text: string) {
-		this.voiceAgentSession.sendText(`${name}: ${text}`);
-		this.listener?.onPlayerMessage(text);
+		this.voiceAgentSession.ask(name, text);
 		this.questionEndedAt = Date.now();
 		this.startThinking();
 	}
@@ -168,10 +165,6 @@ export class AudioStreamingOrchestrator {
 		if (this.silenceInterval) {
 			clearInterval(this.silenceInterval);
 			this.silenceInterval = null;
-		}
-		if (this.thinkingTimer) {
-			clearTimeout(this.thinkingTimer);
-			this.thinkingTimer = null;
 		}
 
 		await this.voiceAgentSession.close(wait);
@@ -192,6 +185,7 @@ export class AudioStreamingOrchestrator {
 			this.vadTimeout = null;
 		}
 		if (this.activeSpeaker) this.releaseFloor();
+		this.setState('listening');
 
 		console.log('[Orchestrator] Cleaned up all resources');
 	}
@@ -214,7 +208,9 @@ export class AudioStreamingOrchestrator {
 			}
 
 			if (this.activeSpeaker !== peerId) {
-				this.remember(peerId, audioData);
+				// What is said while the Storyteller is deafened is not for it, not
+				// even once it listens again.
+				if (!this.isInputMuted) this.remember(peerId, audioData);
 				return;
 			}
 
@@ -386,7 +382,6 @@ export class AudioStreamingOrchestrator {
 						captionId: caption.id,
 						timestamp: Date.now(),
 					});
-					this.listener?.onPlayerMessage(text);
 					return;
 				}
 				this.notifierService.emitLive(this.roomId, {
@@ -410,7 +405,6 @@ export class AudioStreamingOrchestrator {
 						captionId: id,
 						timestamp: Date.now(),
 					});
-					this.listener?.onStorytellerMessage(text);
 					return;
 				}
 				this.notifierService.emitLive(this.roomId, {
@@ -421,6 +415,7 @@ export class AudioStreamingOrchestrator {
 					timestamp: Date.now(),
 				});
 			},
+			onAnswer: (asked, answer) => this.onAnswer?.(asked, answer),
 			onAgentSpeaking: (speaking) => {
 				if (speaking && this.questionEndedAt !== null) {
 					console.log(

@@ -11,8 +11,6 @@ export class FactLog {
 	private writer: FactWriter;
 	private onFact: (fact: string, verdict: 'yes' | 'no') => void;
 
-	// What the players have said since the Storyteller last answered.
-	private asked: string[] = [];
 	private known: string[] = [];
 	private writing: Promise<void> = Promise.resolve();
 	private closed = false;
@@ -27,14 +25,8 @@ export class FactLog {
 		this.onFact = onFact;
 	}
 
-	playerSaid(text: string) {
-		if (this.closed) return;
-		this.asked.push(text);
-	}
-
-	storytellerSaid(answer: string) {
-		const asked = this.asked.join(' ').trim();
-		this.asked = [];
+	// The Storyteller has answered what the players asked.
+	answered(asked: string, answer: string) {
 		const verdict = verdictOf(answer);
 		if (this.closed || !asked || isGuess(asked)) return;
 		if (verdict !== 'yes' && verdict !== 'no') return;
@@ -56,7 +48,6 @@ export class FactLog {
 	// The game is over: facts still being written are dropped.
 	close() {
 		this.closed = true;
-		this.asked = [];
 	}
 
 	// Resolves once every fact asked for so far is written (for tests).

@@ -1,5 +1,6 @@
 import { on } from 'node:events';
 import type { AgentEvent } from '@deep-sea-stories/common';
+import type { RoomId } from '@fishjam-cloud/js-server-sdk';
 import { tracked } from '@trpc/server';
 import { z } from 'zod';
 import { publicProcedure } from '../trpc.js';
@@ -29,6 +30,12 @@ export const Notifications = publicProcedure
 			: undefined;
 
 		const roomId = opts.input.roomId;
+		// Listens before it reads the history, so that nothing that happens
+		// while the history is being sent is lost.
+		const emitted = on(opts.ctx.notifierService, 'notification', {
+			signal: opts.signal,
+		});
+		const liveState = opts.ctx.notifierService.getLiveState(roomId as RoomId);
 		const history = opts.ctx.notifierService.getEventHistory(
 			roomId,
 			lastEventId,
@@ -38,13 +45,10 @@ export const Notifications = publicProcedure
 			yield tracked(id.toString(), event as AgentEvent);
 		}
 
-		for await (const [emittedRoomId, event, eventId] of on(
-			opts.ctx.notifierService,
-			'notification',
-			{
-				signal: opts.signal,
-			},
-		)) {
+		// A page that reconnects may have missed that someone stopped talking.
+		for (const event of liveState) yield event as AgentEvent;
+
+		for await (const [emittedRoomId, event, eventId] of emitted) {
 			if (emittedRoomId !== roomId) continue;
 			// Live events have no id: a client that reconnects does not ask for them.
 			yield eventId === null

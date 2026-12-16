@@ -3,11 +3,17 @@ import type { LiveEvent, RoomEvent } from '@deep-sea-stories/common';
 import { FishjamWSNotifier, type RoomId } from '@fishjam-cloud/js-server-sdk';
 import { roomService } from './room.js';
 
+// Whom the Storyteller hears and what it does: the latest event of each.
+type LiveState = {
+	[Type in 'VAD' | 'storytellerState']?: Extract<LiveEvent, { type: Type }>;
+};
+
 export class NotifierService extends EventEmitter {
 	private fishjamNotifier: FishjamWSNotifier | null = null;
 	private eventHistories: Map<string, Array<{ id: number; event: RoomEvent }>> =
 		new Map();
 	private nextEventIdPerRoom: Map<RoomId, number> = new Map();
+	private liveStates: Map<RoomId, LiveState> = new Map();
 	// A long game is a few hundred messages; live events are not kept.
 	private readonly MAX_HISTORY = 500;
 
@@ -51,9 +57,21 @@ export class NotifierService extends EventEmitter {
 	}
 
 	// An event of the moment (who is talking, words as they are spoken): sent to
-	// whoever is connected now, without an id, and not kept.
+	// whoever is connected now, without an id, and not kept, but for the latest
+	// state (see getLiveState).
 	emitLive(roomId: RoomId, event: LiveEvent) {
+		if (event.type !== 'caption') {
+			this.liveStates.set(roomId, {
+				...this.liveStates.get(roomId),
+				[event.type]: event,
+			});
+		}
 		this.emit('notification', roomId, event, null);
+	}
+
+	// What a page that joins or reconnects has to know about this moment.
+	getLiveState(roomId: RoomId): LiveEvent[] {
+		return Object.values(this.liveStates.get(roomId) ?? {});
 	}
 
 	getEventHistory(

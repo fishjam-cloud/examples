@@ -1,3 +1,4 @@
+import { PLAYER_NAME_MAX_LENGTH } from '@deep-sea-stories/common';
 import {
 	useCamera,
 	useConnection,
@@ -28,7 +29,8 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 	const { initializeDevices } = useInitializeDevices();
 	const wasCameraTurnedOff = useRef(false);
 	const { joinRoom } = useConnection();
-	const [name, setName] = useState('');
+	const [nameInput, setNameInput] = useState('');
+	const name = nameInput.trim();
 	const trpcClient = useTRPCClient();
 	const { t } = useI18n();
 
@@ -123,8 +125,9 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 							id="player-name"
 							autoFocus
 							autoComplete="nickname"
-							onChange={(e) => setName(e.target.value)}
-							value={name}
+							onChange={(e) => setNameInput(e.target.value)}
+							value={nameInput}
+							maxLength={PLAYER_NAME_MAX_LENGTH}
 							placeholder={t.join.namePlaceholder}
 						/>
 					</div>

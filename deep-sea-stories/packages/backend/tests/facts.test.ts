@@ -83,11 +83,8 @@ describe('FactLog', () => {
 			facts.push([fact, verdict]),
 		);
 
-		log.playerSaid('Czy był');
-		log.playerSaid('latarnikiem?');
-		log.storytellerSaid('Tak.');
-		log.playerSaid('Czy kogoś zabił?');
-		log.storytellerSaid('Nie. Nie celowo.');
+		log.answered('Czy był latarnikiem?', 'Tak.');
+		log.answered('Czy kogoś zabił?', 'Nie. Nie celowo.');
 		await log.settled();
 
 		assert.deepStrictEqual(facts, [
@@ -103,15 +100,14 @@ describe('FactLog', () => {
 		const facts: string[] = [];
 		const log = new FactLog(story, writer, (fact) => facts.push(fact));
 
-		log.storytellerSaid('Tak, witajcie w Deep Sea Stories.');
-		log.playerSaid('Czy padał deszcz?');
-		log.storytellerSaid('Bez znaczenia.');
-		log.playerSaid('Zgaduję: był latarnikiem.');
-		log.storytellerSaid('Pudło. Nie tylko o to chodzi.');
-		log.playerSaid('Kim on był?');
-		log.storytellerSaid('Odpowiadam tylko: tak, nie albo bez znaczenia.');
-		log.playerSaid('null');
-		log.storytellerSaid('Tak.');
+		log.answered('', 'Tak, witajcie w Deep Sea Stories.');
+		log.answered('Czy padał deszcz?', 'Bez znaczenia.');
+		log.answered('Zgaduję: był latarnikiem.', 'Pudło. Nie tylko o to chodzi.');
+		log.answered(
+			'Kim on był?',
+			'Odpowiadam tylko: tak, nie albo bez znaczenia.',
+		);
+		log.answered('null', 'Tak.');
 		await log.settled();
 
 		assert.deepStrictEqual(facts, []);
@@ -133,10 +129,8 @@ describe('FactLog', () => {
 			(fact) => facts.push(fact),
 		);
 
-		log.playerSaid('Czy był sztorm?');
-		log.storytellerSaid('Tak.');
-		log.playerSaid('Czy był latarnikiem?');
-		log.storytellerSaid('Tak.');
+		log.answered('Czy był sztorm?', 'Tak.');
+		log.answered('Czy był latarnikiem?', 'Tak.');
 		await log.settled();
 
 		assert.deepStrictEqual(facts, ['Czy był latarnikiem?']);
@@ -147,11 +141,9 @@ describe('FactLog', () => {
 		const facts: string[] = [];
 		const log = new FactLog(story, writer, (fact) => facts.push(fact));
 
-		log.playerSaid('Czy był latarnikiem?');
-		log.storytellerSaid('Tak.');
+		log.answered('Czy był latarnikiem?', 'Tak.');
 		log.close();
-		log.playerSaid('Czy był sztorm?');
-		log.storytellerSaid('Tak.');
+		log.answered('Czy był sztorm?', 'Tak.');
 		await log.settled();
 
 		assert.deepStrictEqual(facts, []);

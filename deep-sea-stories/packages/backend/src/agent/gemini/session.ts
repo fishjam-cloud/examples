@@ -44,6 +44,25 @@ const spokenPart = (text: string, audioMs: number) => {
 	return rest.trim();
 };
 
+// One answer of the agent, from its first word or sound.
+interface Answer {
+	// The players' questions it answers.
+	asked: string[];
+	// Its words so far, and the length of its audio.
+	text: string;
+	audioMs: number;
+	// All it says, once its turn is over.
+	whole?: string;
+	// Its message is out: a caption that comes late is not shown.
+	shown?: boolean;
+}
+
+const newAnswer = (asked: string[] = []): Answer => ({
+	asked,
+	text: '',
+	audioMs: 0,
+});
+
 export class GeminiSession implements VoiceAgentSession {
 	private onInterrupt: (() => void) | null = null;
 	private onAgentAudio: ((audio: Buffer) => void) | null = null;
@@ -58,6 +77,7 @@ export class GeminiSession implements VoiceAgentSession {
 	private reconnecting = false;
 	private ending = false;
 	private awaitingInitialGreeting = false;
+	private greetingTimer: NodeJS.Timeout | null = null;
 
 	// How much of the agent's audio is still to be played, in ms.
 	private talkingTimeLeft = 0;
@@ -65,25 +85,21 @@ export class GeminiSession implements VoiceAgentSession {
 	private speaking = false;
 	private silentForMs = 0;
 
-	// Whether the agent is answering (from its first word or sound to the end
-	// of its turn), and whether a player cut that answer short.
-	private agentTurnOpen = false;
+	// The answer being generated (to the end of the agent's turn), and whether
+	// a player cut it short.
+	private answer: Answer | null = null;
 	private interrupted = false;
+	// The answer being played, which can be an earlier one, and its words
+	// played so far.
+	private playing: { answer: Answer; text: string } | null = null;
 
 	// The players' words since the agent last answered.
 	private playerText = '';
 	private playerTextTimer: NodeJS.Timeout | null = null;
-	// The agent's words in this turn: all of them, and those played so far;
-	// and the length of its audio.
-	private agentText = '';
-	private agentTextPlayed = '';
-	private agentAudioMs = 0;
-	// Words waiting for their audio to play; a final text is flushed rather
-	// than dropped when the agent is interrupted.
-	private captionTimers = new Map<
-		NodeJS.Timeout,
-		{ final: boolean; run: () => void }
-	>();
+	// Questions the agent has not begun to answer.
+	private waiting: string[] = [];
+	// Words waiting for their audio to play.
+	private captionTimers = new Set<NodeJS.Timeout>();
 
 	constructor(genai: GoogleGenAI, config: AgentConfig) {
 		this.genai = genai;
@@ -105,10 +121,11 @@ export class GeminiSession implements VoiceAgentSession {
 		});
 	}
 
-	sendText(text: string) {
-		if (this.ending) return;
-		this.session?.sendClientContent({
-			turns: [{ text }],
+	ask(name: string, question: string) {
+		if (this.ending || !this.session) return;
+		this.waiting.push(question);
+		this.session.sendClientContent({
+			turns: [{ text: `${name}: ${question}` }],
 			turnComplete: true,
 		});
 	}
@@ -252,12 +269,15 @@ export class GeminiSession implements VoiceAgentSession {
 			clearTimeout(this.playerTextTimer);
 			this.playerTextTimer = null;
 		}
-		for (const timer of this.captionTimers.keys()) clearTimeout(timer);
-		this.captionTimers.clear();
+		if (this.greetingTimer) {
+			clearTimeout(this.greetingTimer);
+			this.greetingTimer = null;
+		}
+		this.dropCaptions();
 
+		// It stays "closing": a closed session does not reconnect.
 		this.session?.close();
 		this.session = null;
-		this.closing = false;
 	}
 
 	private async reconnect() {
@@ -271,6 +291,8 @@ export class GeminiSession implements VoiceAgentSession {
 			}
 
 			await new Promise((resolve) => setTimeout(resolve, 500));
+			// The game may have ended meanwhile.
+			if (this.closing) return;
 
 			await this.open();
 
@@ -293,6 +315,9 @@ export class GeminiSession implements VoiceAgentSession {
 	}
 
 	private onMessage(message: LiveServerMessage) {
+		// Still on its way when the session was closed.
+		if (this.closing && !this.session) return;
+
 		const content = message.serverContent;
 
 		const heard = content?.inputTranscription?.text;
@@ -303,8 +328,10 @@ export class GeminiSession implements VoiceAgentSession {
 
 		// The first word or sound of an answer ends the player's turn. Not every
 		// one: a player who talks over the agent is already in the next turn.
-		if ((said || base64) && !this.agentTurnOpen) {
-			this.agentTurnOpen = true;
+		if ((said || base64) && !this.answer) {
+			this.answer = newAnswer(this.waiting);
+			this.waiting = [];
+			this.interrupted = false;
 			this.finishPlayerSpeechSoon();
 		}
 
@@ -320,7 +347,6 @@ export class GeminiSession implements VoiceAgentSession {
 		}
 
 		if (content?.turnComplete) {
-			this.agentTurnOpen = false;
 			// After an interruption the player is still talking.
 			if (!this.interrupted) this.finishPlayerSpeech();
 			this.interrupted = false;
@@ -329,10 +355,10 @@ export class GeminiSession implements VoiceAgentSession {
 				this.awaitingInitialGreeting = false;
 				// Players may speak once the introduction has been heard, not
 				// as soon as it has been generated.
-				setTimeout(
-					() => this.config.onReadyForPlayerInput?.(),
-					this.talkingTimeLeft,
-				);
+				this.greetingTimer = setTimeout(() => {
+					this.greetingTimer = null;
+					this.config.onReadyForPlayerInput?.();
+				}, this.talkingTimeLeft);
 			}
 			this.onTurnEnd?.();
 		}
@@ -385,46 +411,63 @@ export class GeminiSession implements VoiceAgentSession {
 		}
 		const text = this.playerText.trim();
 		this.playerText = '';
-		if (text) this.speech?.onPlayerSpeech(text, true);
+		if (!text) return;
+		// Said to an answer that was cut short, they wait for the next one.
+		const questions =
+			this.answer && !this.interrupted ? this.answer.asked : this.waiting;
+		questions.push(text);
+		this.speech?.onPlayerSpeech(text, true);
 	}
 
 	private onAgentWords(text: string) {
-		this.agentText += text;
+		const answer = this.answer;
+		if (!answer) return;
+		answer.text += text;
 		// Lines of reasoning, if any, are not shown while they come in.
-		const soFar = this.agentText
-			.slice(this.agentText.lastIndexOf('\n') + 1)
-			.trim();
+		const soFar = answer.text.slice(answer.text.lastIndexOf('\n') + 1).trim();
 		if (!soFar) return;
-		this.whenPlayed(false, () => {
-			this.agentTextPlayed = soFar;
+		this.whenPlayed(() => {
+			if (answer.shown) return;
+			this.playing = { answer, text: soFar };
 			this.speech?.onAgentSpeech(soFar, false);
 		});
 	}
 
 	private finishAgentSpeech() {
-		const text = spokenPart(this.agentText, this.agentAudioMs).trim();
-		if (text !== this.agentText.trim()) {
+		const answer = this.answer;
+		this.answer = null;
+		if (!answer) return;
+		const text = spokenPart(answer.text, answer.audioMs).trim();
+		if (text !== answer.text.trim()) {
 			console.warn(
 				'[Gemini] Dropped reasoning from the transcript: %o',
-				this.agentText.slice(0, this.agentText.length - text.length),
+				answer.text.slice(0, answer.text.length - text.length),
 			);
 		}
-		this.agentText = '';
-		this.agentAudioMs = 0;
 		if (!text) return;
-		this.whenPlayed(true, () => {
-			this.agentTextPlayed = '';
-			this.speech?.onAgentSpeech(text, true);
-		});
+		answer.whole = text;
+		this.whenPlayed(() => this.answerPlayed(answer, text));
+	}
+
+	private answerPlayed(answer: Answer, text: string) {
+		this.playing = null;
+		answer.shown = true;
+		this.speech?.onAgentSpeech(text, true);
+		this.speech?.onAnswer(answer.asked.join(' '), text);
 	}
 
 	// Runs once the agent's audio received so far has been played.
-	private whenPlayed(final: boolean, run: () => void) {
+	private whenPlayed(run: () => void) {
 		const timer = setTimeout(() => {
 			this.captionTimers.delete(timer);
 			run();
 		}, this.talkingTimeLeft);
-		this.captionTimers.set(timer, { final, run });
+		this.captionTimers.add(timer);
+	}
+
+	private dropCaptions() {
+		for (const timer of this.captionTimers) clearTimeout(timer);
+		this.captionTimers.clear();
 	}
 
 	private setSpeaking(speaking: boolean) {
@@ -434,18 +477,14 @@ export class GeminiSession implements VoiceAgentSession {
 	}
 
 	private handleInterrupt() {
-		// An earlier answer still waiting to be shown is shown whole; of this one,
-		// only the words that were played, cut off.
-		for (const [timer, caption] of this.captionTimers) {
-			clearTimeout(timer);
-			if (caption.final) caption.run();
+		// The audio that has not been played never will be: of the answer being
+		// played, the words heard so far are shown, cut off; of a later one, none.
+		this.dropCaptions();
+		if (this.answer) this.answer = newAnswer();
+		if (this.playing) {
+			const { answer, text } = this.playing;
+			this.answerPlayed(answer, text === answer.whole ? text : `${text}…`);
 		}
-		this.captionTimers.clear();
-		const played = this.agentTextPlayed;
-		this.agentText = '';
-		this.agentTextPlayed = '';
-		this.agentAudioMs = 0;
-		if (played) this.speech?.onAgentSpeech(`${played}…`, true);
 
 		this.onInterrupt?.();
 		this.talkingTimeLeft = 0;
@@ -458,7 +497,7 @@ export class GeminiSession implements VoiceAgentSession {
 		this.onAgentAudio(audio);
 		const ms = this.outputAudioLengthMs(audio);
 		this.talkingTimeLeft += ms;
-		this.agentAudioMs += ms;
+		if (this.answer) this.answer.audioMs += ms;
 		this.silentForMs = 0;
 		this.setSpeaking(true);
 	}
