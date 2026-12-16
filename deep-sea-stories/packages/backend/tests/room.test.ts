@@ -1,11 +1,7 @@
 import assert from 'node:assert';
 import { describe, test } from 'node:test';
 import type { RoomEvent } from '@deep-sea-stories/common';
-import type {
-	FishjamClient,
-	PeerId,
-	RoomId,
-} from '@fishjam-cloud/js-server-sdk';
+import type { FishjamClient, RoomId } from '@fishjam-cloud/js-server-sdk';
 import { PlayerNotFoundError } from '../src/domain/errors.js';
 import { GameRoom } from '../src/game/room.js';
 import type { NotifierService } from '../src/service/notifier.js';
@@ -20,7 +16,7 @@ const setUp = () => {
 			createPeer: async () => {
 				const peer = { id: `peer-${peers.length + 1}`, type: 'webrtc' };
 				peers.push(peer);
-				return { peer, peerToken: 'token' };
+				return { peer, peerToken: `token of ${peer.id}` };
 			},
 		} as unknown as FishjamClient,
 		{
@@ -34,13 +30,13 @@ const setUp = () => {
 describe('GameRoom', () => {
 	test('the messages of two players with one name can be told apart', async () => {
 		const { room, events } = setUp();
-		const { peer: first } = await room.addPlayer('Alex');
-		const { peer: second } = await room.addPlayer('Alex');
+		const first = await room.addPlayer('Alex');
+		const second = await room.addPlayer('Alex');
 
-		room.postMessage(first.id, 'Hello');
-		room.postMessage(second.id, 'Hi');
+		room.postMessage(first.peerToken, 'Hello');
+		room.postMessage(second.peerToken, 'Hi');
 
-		assert.notStrictEqual(first.id, second.id);
+		assert.notStrictEqual(first.peer.id, second.peer.id);
 		assert.deepStrictEqual(
 			events.map((event) =>
 				event.type === 'playerMessage'
@@ -48,20 +44,23 @@ describe('GameRoom', () => {
 					: [event.type],
 			),
 			[
-				[first.id, 'Alex', 'Hello'],
-				[second.id, 'Alex', 'Hi'],
+				[first.peer.id, 'Alex', 'Hello'],
+				[second.peer.id, 'Alex', 'Hi'],
 			],
 		);
 	});
 
-	test('only a player of the room can write', async () => {
+	test('only a player can write, and only as themselves', async () => {
 		const { room, events } = setUp();
-		await room.addPlayer('Alex');
+		const { peer } = await room.addPlayer('Alex');
 
-		assert.throws(
-			() => room.postMessage('someone' as PeerId, 'Hello'),
-			PlayerNotFoundError,
-		);
+		// The whole room knows a player's peer id, but not their token.
+		for (const token of [peer.id, 'someone', '']) {
+			assert.throws(
+				() => room.postMessage(token, 'Hello'),
+				PlayerNotFoundError,
+			);
+		}
 		assert.deepStrictEqual(events, []);
 	});
 });

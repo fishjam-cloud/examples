@@ -1,6 +1,6 @@
 import assert from 'node:assert';
 import { describe, test } from 'node:test';
-import type { LiveEvent } from '@deep-sea-stories/common';
+import type { LiveEvent, RoomEvent } from '@deep-sea-stories/common';
 import type {
 	FishjamAgent,
 	PeerId,
@@ -29,6 +29,8 @@ const setUp = (t: { mock: typeof import('node:test').mock }) => {
 
 	const sent: string[] = [];
 	const live: LiveEvent[] = [];
+	// The players' messages: whose they are, and what they say.
+	const messages: [string | null, string, string][] = [];
 	let speech: SpeechCallbacks | undefined;
 	const orchestrator = new AudioStreamingOrchestrator(
 		{
@@ -49,9 +51,13 @@ const setUp = (t: { mock: typeof import('node:test').mock }) => {
 		} as unknown as FishjamAgent,
 		{
 			emitLive: (_: RoomId, event: LiveEvent) => live.push(event),
+			emitNotification: (_: RoomId, event: RoomEvent) => {
+				if (event.type !== 'playerMessage') return;
+				messages.push([event.peerId, event.name, event.text]);
+			},
 		} as unknown as NotifierService,
 		'room' as RoomId,
-		() => 'Ala',
+		(peerId) => (peerId === ala ? 'Ala' : 'Ola'),
 	);
 	orchestrator.addPeer(ala);
 	orchestrator.addPeer(ola);
@@ -61,7 +67,7 @@ const setUp = (t: { mock: typeof import('node:test').mock }) => {
 			speech: { state: heard, end: heard, duration: 0 },
 			audioData: Buffer.from(words),
 		});
-	return { orchestrator, says, sent, live, speech: () => speech };
+	return { orchestrator, says, sent, live, messages, speech: () => speech };
 };
 
 describe('AudioStreamingOrchestrator', () => {
@@ -99,6 +105,56 @@ describe('AudioStreamingOrchestrator', () => {
 		says('was he alone?', true, ola);
 
 		assert.deepStrictEqual(sent, ['was it ', 'night?', 'was he alone?']);
+	});
+
+	test('words are of the player who said them, whoever is heard by then', (t) => {
+		t.mock.timers.enable({ apis: ['Date'] });
+		const { says, messages, speech } = setUp(t as never);
+		const tick = (ms: number) => t.mock.timers.tick(ms);
+		const transcribed = (text: string) => {
+			speech()?.onPlayerSpeech(text, false);
+			speech()?.onPlayerSpeech(text, true);
+		};
+		const pause = '.';
+
+		// Ola is heard as soon as Ala's turn is over. The transcript of what Ala
+		// said comes just after that, and of what Ola says, later.
+		says('was it night?', true);
+		tick(800);
+		says(pause, false);
+		says('was he alone?', true, ola);
+		tick(200);
+		transcribed('Was it night?');
+		tick(900);
+		transcribed('Was he alone?');
+		says(pause, false, ola);
+
+		// Ala's transcript comes at once this time, and then Ola asks.
+		says('was it dark?', true);
+		tick(500);
+		transcribed('Was it dark?');
+		tick(300);
+		says(pause, false);
+		says('why?', true, ola);
+		tick(600);
+		transcribed('Why?');
+		says(pause, false, ola);
+
+		// Ala only coughs: there is no transcript.
+		says('khm', true);
+		tick(800);
+		says(pause, false);
+		says('was he a sailor?', true, ola);
+		tick(1500);
+		transcribed('Was he a sailor?');
+
+		assert.deepStrictEqual(messages, [
+			[ala, 'Ala', 'Was it night?'],
+			[ola, 'Ola', 'Was he alone?'],
+			[ala, 'Ala', 'Was it dark?'],
+			[ola, 'Ola', 'Why?'],
+			[ola, 'Ola', 'Was he a sailor?'],
+		]);
 	});
 
 	test('after the game the Storyteller is neither thinking nor speaking', async (t) => {

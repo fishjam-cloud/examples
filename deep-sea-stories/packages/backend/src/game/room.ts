@@ -23,6 +23,8 @@ import { GameSession } from './session.js';
 
 type Player = {
 	name: string;
+	// What the player joined with, known to no one else.
+	token: string;
 };
 
 export class GameRoom {
@@ -74,7 +76,7 @@ export class GameRoom {
 			this.roomId,
 		);
 
-		this.players.set(peer.id, { name });
+		this.players.set(peer.id, { name, token: peerToken });
 
 		this.connectPlayer(peer.id);
 
@@ -122,9 +124,12 @@ export class GameRoom {
 	// A message typed in the Logbook. While a game runs and the Storyteller
 	// listens, it is a question for the Storyteller; otherwise (no game, or
 	// the Storyteller deafened) it is for the crew only.
-	postMessage(peerId: PeerId, text: string) {
-		const name = this.getPlayerName(peerId);
-		if (name === undefined) throw new PlayerNotFoundError();
+	postMessage(peerToken: string, text: string) {
+		const writer = [...this.players].find(
+			([, player]) => player.token === peerToken,
+		);
+		if (!writer) throw new PlayerNotFoundError();
+		const [peerId, { name }] = writer;
 
 		const session = this.gameSession;
 		const toStoryteller = session !== null && !session.isAiAgentMut();

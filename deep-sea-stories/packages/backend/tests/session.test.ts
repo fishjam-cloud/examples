@@ -187,6 +187,81 @@ describe('GeminiSession', () => {
 		]);
 	});
 
+	test('the last words stay when the game ends before their turn does', async () => {
+		const { session, says, said } = await openSession();
+
+		says('Correct. He was the keeper.', 2000);
+		says(' Thank you for playing.', 1000);
+		pass(500);
+		const closed = session.close(true);
+		pass(5000);
+		await closed;
+
+		assert.deepStrictEqual(said, [
+			'Correct. He was the keeper. Thank you for playing.',
+		]);
+	});
+
+	test('so do the words heard before the game was cancelled', async () => {
+		const { session, says, said } = await openSession();
+
+		says('Yes.', 1000);
+		says(' It was his duty.', 1000);
+		pass(500);
+		await session.close(false);
+		pass(5000);
+
+		assert.deepStrictEqual(said, ['Yes.…']);
+	});
+
+	test('reasoning is never shown, not even while it comes in', async () => {
+		const { says, turnComplete, captions } = await openSession();
+
+		// In pieces, the end of the line last, and all of it ahead of the audio.
+		says('He was the keeper', 0);
+		pass(300);
+		says(' of the lighthouse, so yes.', 0);
+		pass(300);
+		says('\n', 0);
+		says('Yes.', 600);
+		says(' It was his duty.', 1000);
+		turnComplete();
+		pass(2000);
+
+		assert.deepStrictEqual(captions, [
+			'Yes.',
+			'Yes. It was his duty.',
+			'Yes. It was his duty. [final]',
+		]);
+	});
+
+	test('nor is reasoning that is not on a line of its own, or never spoken', async () => {
+		const { says, turnComplete, captions } = await openSession();
+
+		says(
+			'He was the keeper of the lighthouse, so the answer is yes. Yes.',
+			600,
+		);
+		turnComplete();
+		pass(1000);
+		says('They have solved it: he was the keeper.', 0);
+		turnComplete();
+		pass(1000);
+
+		assert.deepStrictEqual(captions, ['Yes. [final]']);
+	});
+
+	test('a caption comes when its words are played', async () => {
+		const { says, captions } = await openSession();
+
+		says('Yes.', 1000);
+		says(' It was his duty.', 1000);
+		pass(900);
+		assert.deepStrictEqual(captions, ['Yes.']);
+		pass(200);
+		assert.deepStrictEqual(captions, ['Yes.', 'Yes. It was his duty.']);
+	});
+
 	test('no caption comes after the message it belongs to', async () => {
 		const { says, turnComplete, said, captions } = await openSession();
 
@@ -258,6 +333,18 @@ describe('GeminiSession', () => {
 			['Was it night?', 'Yes.…'],
 			['Was he alone?', 'No.'],
 		]);
+	});
+
+	test('two questions in one turn are kept apart', async () => {
+		const { hears, says, heard } = await openSession();
+
+		hears('Was it');
+		hears(' night?');
+		hears('Was he alone?');
+		says('Yes.', 600);
+		pass(1000);
+
+		assert.deepStrictEqual(heard, ['Was it night? Was he alone?']);
 	});
 
 	test('spoken words belong to the answer they bring', async () => {

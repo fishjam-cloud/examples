@@ -46,7 +46,8 @@ export const voiceAgentMuteInputSchema = z.object({
 
 export const postMessageInputSchema = z.object({
 	roomId: z.string(),
-	// Who writes: the room knows their name.
-	peerId: z.string(),
+	// Who writes, by the token they joined with: only they know it, while the
+	// whole room knows their peer id.
+	peerToken: z.string(),
 	text: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH),
 });

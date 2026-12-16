@@ -27,16 +27,18 @@ const PLAYER_SPEECH_GRACE_MS = 800;
 // The agent counts as silent once its audio has run out for this long.
 const SPEAKING_TAIL_MS = 300;
 
-// Now and then the model's reasoning comes through with the transcript of its
-// speech, as lines of text ahead of it (speech has no line breaks). It is cut
-// down to about as much text as the audio could hold: no one speaks faster
-// than this.
+// Now and then the model's reasoning, which gives the story away, comes through
+// with the transcript of its speech: ahead of it, mostly as lines of their own
+// (speech has no line breaks), and with no audio. So only as much text is shown
+// as the audio could hold: no one speaks faster than this.
 const MAX_SPOKEN_CHARS_PER_SECOND = 25;
 
+const lastLine = (text: string) => text.slice(text.lastIndexOf('\n') + 1);
+
 const spokenPart = (text: string, audioMs: number) => {
-	if (!text.includes('\n')) return text;
+	if (audioMs === 0) return '';
 	const limit = Math.max(40, (audioMs / 1000) * MAX_SPOKEN_CHARS_PER_SECOND);
-	let rest = text.slice(text.lastIndexOf('\n') + 1);
+	let rest = lastLine(text);
 	while (rest.length > limit) {
 		const sentence = /^.*?[.!?]["”]?\s*/.exec(rest);
 		if (!sentence || sentence[0].length >= rest.length) break;
@@ -45,6 +47,11 @@ const spokenPart = (text: string, audioMs: number) => {
 	return rest.trim();
 };
 
+// Transcripts come in pieces, with the spaces between their words; a new
+// sentence may come without one before it.
+const join = (text: string, piece: string) =>
+	/[.?!]$/.test(text) && /^\S/.test(piece) ? `${text} ${piece}` : text + piece;
+
 // One answer of the agent, from its first word or sound.
 interface Answer {
 	// The players' questions it answers.
@@ -52,6 +59,9 @@ interface Answer {
 	// Its words so far, and the length of its audio.
 	text: string;
 	audioMs: number;
+	// How much audio there was when its latest words came, until they get a
+	// caption.
+	uncaptionedFrom?: number;
 	// All it says, once its turn is over.
 	whole?: string;
 	// Its message is out: a caption that comes late is not shown.
@@ -274,7 +284,8 @@ export class GeminiSession implements VoiceAgentSession {
 			clearTimeout(this.greetingTimer);
 			this.greetingTimer = null;
 		}
-		this.dropCaptions();
+		// The end of the agent's last turn may not have come yet.
+		this.endPlaying(this.talkingTimeLeft === 0);
 
 		// It stays "closing": a closed session does not reconnect.
 		this.session?.close();
@@ -393,7 +404,7 @@ export class GeminiSession implements VoiceAgentSession {
 	}
 
 	private onPlayerWords(text: string) {
-		this.playerText += text;
+		this.playerText = join(this.playerText, text);
 		const soFar = this.playerText.trim();
 		if (soFar) this.speech?.onPlayerSpeech(soFar, false);
 	}
@@ -426,15 +437,26 @@ export class GeminiSession implements VoiceAgentSession {
 	private onAgentWords(text: string) {
 		const answer = this.answer;
 		if (!answer) return;
-		answer.text += text;
-		// Lines of reasoning, if any, are not shown while they come in.
-		const soFar = answer.text.slice(answer.text.lastIndexOf('\n') + 1).trim();
-		if (!soFar) return;
+		answer.text = join(answer.text, text);
+		answer.uncaptionedFrom = answer.audioMs;
+		this.captionSpokenWords(answer);
+	}
+
+	// Words come just ahead of the audio they are spoken in. Until there is
+	// enough of it for them, they may be reasoning, and get no caption.
+	private captionSpokenWords(answer: Answer) {
+		if (answer.uncaptionedFrom === undefined) return;
+		const soFar = lastLine(answer.text).trim();
+		const canHold = (answer.audioMs / 1000) * MAX_SPOKEN_CHARS_PER_SECOND;
+		if (!soFar || soFar.length > canHold) return;
+
+		const audioSince = answer.audioMs - answer.uncaptionedFrom;
+		answer.uncaptionedFrom = undefined;
 		this.whenPlayed(() => {
 			if (answer.shown) return;
 			this.playing = { answer, text: soFar };
 			this.speech?.onAgentSpeech(soFar, false);
-		});
+		}, audioSince);
 	}
 
 	private finishAgentSpeech() {
@@ -460,18 +482,33 @@ export class GeminiSession implements VoiceAgentSession {
 		this.speech?.onAnswer(answer.asked.join(' '), text);
 	}
 
-	// Runs once the agent's audio received so far has been played.
-	private whenPlayed(run: () => void) {
-		const timer = setTimeout(() => {
-			this.captionTimers.delete(timer);
-			run();
-		}, this.talkingTimeLeft);
+	// Runs once the agent's audio received so far has been played, but for the
+	// last of it.
+	private whenPlayed(run: () => void, butForMs = 0) {
+		const timer = setTimeout(
+			() => {
+				this.captionTimers.delete(timer);
+				run();
+			},
+			Math.max(this.talkingTimeLeft - butForMs, 0),
+		);
 		this.captionTimers.add(timer);
 	}
 
 	private dropCaptions() {
 		for (const timer of this.captionTimers) clearTimeout(timer);
 		this.captionTimers.clear();
+	}
+
+	// The audio that has not been played never will be: of the answer being
+	// played, the words heard so far are shown, cut off unless they were the
+	// last; of a later one, none.
+	private endPlaying(allPlayed = false) {
+		this.dropCaptions();
+		if (!this.playing) return;
+		const { answer, text } = this.playing;
+		const whole = allPlayed || text === answer.whole;
+		this.answerPlayed(answer, whole ? text : `${text}…`);
 	}
 
 	private setSpeaking(speaking: boolean) {
@@ -481,14 +518,8 @@ export class GeminiSession implements VoiceAgentSession {
 	}
 
 	private handleInterrupt() {
-		// The audio that has not been played never will be: of the answer being
-		// played, the words heard so far are shown, cut off; of a later one, none.
-		this.dropCaptions();
+		this.endPlaying();
 		if (this.answer) this.answer = newAnswer();
-		if (this.playing) {
-			const { answer, text } = this.playing;
-			this.answerPlayed(answer, text === answer.whole ? text : `${text}…`);
-		}
 
 		this.onInterrupt?.();
 		this.talkingTimeLeft = 0;
@@ -496,12 +527,13 @@ export class GeminiSession implements VoiceAgentSession {
 	}
 
 	private handleAgentAudio(audio: Buffer) {
+		const ms = this.outputAudioLengthMs(audio);
+		if (this.answer) this.answer.audioMs += ms;
 		if (this.closing || !this.onAgentAudio) return;
 
 		this.onAgentAudio(audio);
-		const ms = this.outputAudioLengthMs(audio);
 		this.talkingTimeLeft += ms;
-		if (this.answer) this.answer.audioMs += ms;
+		if (this.answer) this.captionSpokenWords(this.answer);
 		this.silentForMs = 0;
 		this.setSpeaking(true);
 	}

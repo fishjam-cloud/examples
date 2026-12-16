@@ -23,9 +23,10 @@ import { useTRPCClient } from '@/contexts/trpc';
 
 interface JoinViewProps {
 	roomId: string;
+	onJoin: (peerToken: string) => void;
 }
 
-const JoinView: FC<JoinViewProps> = ({ roomId }) => {
+const JoinView: FC<JoinViewProps> = ({ roomId, onJoin }) => {
 	const { initializeDevices } = useInitializeDevices();
 	const wasCameraTurnedOff = useRef(false);
 	const { joinRoom } = useConnection();
@@ -68,6 +69,7 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 				roomId,
 				name,
 			});
+			onJoin(token);
 			await joinRoom({
 				peerToken: token,
 				peerMetadata: { name },
@@ -84,7 +86,7 @@ const JoinView: FC<JoinViewProps> = ({ roomId }) => {
 				toast(error.message, CircleX);
 			}
 		}
-	}, [trpcClient, roomId, joinRoom, name, t]);
+	}, [trpcClient, roomId, joinRoom, onJoin, name, t]);
 
 	// One pane: the camera preview beside the name, the devices and the way in.
 	// A form, so Enter in the name field also enters the room.

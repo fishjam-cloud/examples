@@ -26,6 +26,10 @@ const QUESTION_PAUSE_MS = 300;
 const MIN_QUESTION_MS = 300;
 // Louder than this (RMS of 16-bit samples, about -40 dBFS) is a voice.
 const VOICE_RMS = 330;
+// Gemini transcribes what a player said 0.4 to 1 s after their voice ends
+// (measured in December 2026), when another player may already be heard. A
+// player heard after them has no transcript of their own sooner than this.
+const TRANSCRIPT_DELAY_MS = 1500;
 // The Storyteller stops "thinking" after this long without an answer.
 const THINKING_TIMEOUT_MS = 5000;
 
@@ -64,8 +68,13 @@ export class AudioStreamingOrchestrator {
 	// Each player's latest audio, sent ahead of them when they are heard, and
 	// when the last of it came.
 	private preRoll = new Map<PeerId, { chunks: Buffer[]; lastAt: number }>();
-	// The player heard last: the words Gemini transcribes are theirs.
+	// The player heard last, and whether they have said anything that Gemini has
+	// not transcribed yet.
 	private lastSpeaker: PeerId | null = null;
+	private awaitsWords = false;
+	// The player heard before them, when their words were still to come, and when
+	// their voice ended.
+	private previousSpeaker: { peerId: PeerId; endedAt: number } | null = null;
 
 	// The player with the ear, by loudness: when this stretch of talk began and
 	// when they last made a sound.
@@ -298,6 +307,12 @@ export class AudioStreamingOrchestrator {
 	}
 
 	private takeFloor(peerId: PeerId) {
+		if (this.lastSpeaker && this.lastSpeaker !== peerId) {
+			this.previousSpeaker = this.awaitsWords
+				? { peerId: this.lastSpeaker, endedAt: this.voiceLastAt }
+				: null;
+			this.awaitsWords = false;
+		}
 		this.activeSpeaker = peerId;
 		this.lastSpeaker = peerId;
 		this.voiceStartedAt = null;
@@ -333,6 +348,7 @@ export class AudioStreamingOrchestrator {
 		const now = Date.now();
 		this.voiceStartedAt ??= now;
 		this.voiceLastAt = now;
+		this.awaitsWords = true;
 		if (this.state === 'thinking') this.setState('listening');
 	}
 
@@ -372,13 +388,23 @@ export class AudioStreamingOrchestrator {
 		});
 	}
 
+	// Whose words Gemini has just begun to transcribe.
+	private speakerOfWords(): PeerId | null {
+		const previous = this.previousSpeaker;
+		return previous && Date.now() - previous.endedAt < TRANSCRIPT_DELAY_MS
+			? previous.peerId
+			: this.lastSpeaker;
+	}
+
 	private setupSpeechCaptions(): void {
 		this.voiceAgentSession.registerSpeechCallbacks({
 			onPlayerSpeech: (text, final) => {
 				// The words of one utterance stay with the player who began it.
-				const peerId = this.lastSpeaker;
-				const name = (peerId && this.getPlayerName(peerId)) ?? 'A player';
-				this.playerCaption ??= { id: randomUUID(), name, peerId };
+				if (!this.playerCaption) {
+					const peerId = this.speakerOfWords();
+					const name = (peerId && this.getPlayerName(peerId)) ?? 'A player';
+					this.playerCaption = { id: randomUUID(), name, peerId };
+				}
 				const caption = this.playerCaption;
 
 				if (final) {
@@ -394,6 +420,9 @@ export class AudioStreamingOrchestrator {
 					});
 					return;
 				}
+
+				if (caption.peerId === this.lastSpeaker) this.awaitsWords = false;
+				else this.previousSpeaker = null;
 				this.notifierService.emitLive(this.roomId, {
 					type: 'caption',
 					id: caption.id,

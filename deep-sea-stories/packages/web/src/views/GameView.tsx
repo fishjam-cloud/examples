@@ -10,13 +10,14 @@ import { RoomEventsProvider } from '@/contexts/RoomEvents';
 
 export type GameViewProps = {
 	roomId: string;
+	peerToken: string;
 };
 
 // The game room fills the screen and does not scroll: the top bar, then the
 // Storyteller beside the Logbook (one above the other on a phone), and from
 // 1280px the crew's facts beside them, then the players. Below 32rem of
 // height (a phone on its side) the page scrolls.
-const GameView: FC<GameViewProps> = ({ roomId }) => {
+const GameView: FC<GameViewProps> = ({ roomId, peerToken }) => {
 	const { remotePeers, localPeer } = usePeers<{ name: string }>();
 	const agentAudioRef = useRef<HTMLAudioElement>(null);
 	const [volume, setVolume] = useState(1);
@@ -67,6 +68,7 @@ const GameView: FC<GameViewProps> = ({ roomId }) => {
 					<EventNotifier
 						roomId={roomId}
 						localPeerId={localPeer?.id}
+						peerToken={peerToken}
 						className="h-[clamp(15rem,42dvh,24rem)] md:h-auto md:min-w-0 md:flex-1"
 					/>
 					<FactsPanel className="xl:w-72 2xl:w-80" />

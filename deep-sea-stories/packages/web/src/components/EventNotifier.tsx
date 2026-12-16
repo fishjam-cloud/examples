@@ -51,6 +51,7 @@ import { ScrollArea } from './ui/scroll-area';
 type EventNotifierProps = {
 	roomId: string;
 	localPeerId?: string;
+	peerToken: string;
 	className?: string;
 };
 
@@ -259,6 +260,7 @@ const ViaNote: FC<{ via: 'voice' | 'text' | 'crew' }> = ({ via }) => {
 const EventNotifier: FC<EventNotifierProps> = ({
 	roomId,
 	localPeerId,
+	peerToken,
 	className,
 }) => {
 	const trpc = useTRPCClient();
@@ -452,12 +454,12 @@ const EventNotifier: FC<EventNotifierProps> = ({
 	const send = async (event: FormEvent) => {
 		event.preventDefault();
 		const text = draft.trim();
-		if (!text || isSending || !localPeerId) return;
+		if (!text || isSending) return;
 
 		setIsSending(true);
 		stickToBottom.current = true;
 		try {
-			await trpc.postMessage.mutate({ roomId, peerId: localPeerId, text });
+			await trpc.postMessage.mutate({ roomId, peerToken, text });
 			// Unless the next message is already being typed.
 			setDraft((current) => (current === draft ? '' : current));
 		} catch {
