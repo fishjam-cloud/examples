@@ -50,7 +50,7 @@ import { ScrollArea } from './ui/scroll-area';
 
 type EventNotifierProps = {
 	roomId: string;
-	userName: string;
+	localPeerId?: string;
 	className?: string;
 };
 
@@ -258,7 +258,7 @@ const ViaNote: FC<{ via: 'voice' | 'text' | 'crew' }> = ({ via }) => {
 // the crew's facts are a second tab; wider, a panel of their own (FactsPanel).
 const EventNotifier: FC<EventNotifierProps> = ({
 	roomId,
-	userName,
+	localPeerId,
 	className,
 }) => {
 	const trpc = useTRPCClient();
@@ -331,7 +331,7 @@ const EventNotifier: FC<EventNotifierProps> = ({
 					/>,
 				];
 			case 'playerMessage': {
-				const self = event.name === userName;
+				const self = event.peerId === localPeerId;
 				return [
 					<Message
 						key={key}
@@ -399,7 +399,7 @@ const EventNotifier: FC<EventNotifierProps> = ({
 	});
 
 	const liveEntries = captions.map((caption) => {
-		const self = caption.speaker === 'player' && caption.name === userName;
+		const self = caption.speaker === 'player' && caption.peerId === localPeerId;
 		return (
 			<Message
 				key={caption.id}
@@ -452,12 +452,12 @@ const EventNotifier: FC<EventNotifierProps> = ({
 	const send = async (event: FormEvent) => {
 		event.preventDefault();
 		const text = draft.trim();
-		if (!text || isSending) return;
+		if (!text || isSending || !localPeerId) return;
 
 		setIsSending(true);
 		stickToBottom.current = true;
 		try {
-			await trpc.postMessage.mutate({ roomId, userName, text });
+			await trpc.postMessage.mutate({ roomId, peerId: localPeerId, text });
 			// Unless the next message is already being typed.
 			setDraft((current) => (current === draft ? '' : current));
 		} catch {

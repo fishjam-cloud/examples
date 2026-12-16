@@ -6,8 +6,9 @@ import { useLive, useRoomEvents } from '@/contexts/RoomEvents';
 const WEIGHING_MAX_MS = 20_000;
 
 export type Guess = {
-	// Who guesses (null: a voice the room could not name).
-	guesser: string | null;
+	// Who guesses (a null peerId: a voice the room could not place).
+	peerId: string | null;
+	name?: string;
 	// 'guessing' while the guess is being said, 'weighing' from its last word
 	// until the Storyteller starts to answer.
 	phase: 'guessing' | 'weighing';
@@ -45,9 +46,15 @@ export const useGuess = (): Guess | null => {
 		return () => clearTimeout(timer);
 	}, [weighingUntil]);
 
-	if (spoken) return { guesser: spoken.name ?? null, phase: 'guessing' };
+	if (spoken) {
+		return {
+			peerId: spoken.peerId ?? null,
+			name: spoken.name,
+			phase: 'guessing',
+		};
+	}
 	if (asked && !answering && now < weighingUntil) {
-		return { guesser: asked.name, phase: 'weighing' };
+		return { peerId: asked.peerId, name: asked.name, phase: 'weighing' };
 	}
 	return null;
 };

@@ -7,8 +7,7 @@ import {
 } from '@deep-sea-stories/common';
 import z from 'zod';
 
-// One rule wherever a name comes in: a player who could join can also write,
-// under the same name.
+// One rule wherever a name comes in.
 const playerNameSchema = z.string().trim().min(1).max(PLAYER_NAME_MAX_LENGTH);
 
 export const getRoomInputSchema = z.object({ roomId: z.string() });
@@ -47,6 +46,7 @@ export const voiceAgentMuteInputSchema = z.object({
 
 export const postMessageInputSchema = z.object({
 	roomId: z.string(),
-	userName: playerNameSchema,
+	// Who writes: the room knows their name.
+	peerId: z.string(),
 	text: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH),
 });

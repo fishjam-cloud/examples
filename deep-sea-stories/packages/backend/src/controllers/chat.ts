@@ -1,4 +1,4 @@
-import type { RoomId } from '@fishjam-cloud/js-server-sdk';
+import type { PeerId, RoomId } from '@fishjam-cloud/js-server-sdk';
 import { GameRoomNotFoundError } from '../domain/errors.js';
 import { postMessageInputSchema } from '../schemas.js';
 import { roomService } from '../service/room.js';
@@ -11,5 +11,5 @@ export const postMessage = publicProcedure
 	.mutation(({ input }) => {
 		const room = roomService.getGameRoom(input.roomId as RoomId);
 		if (!room) throw new GameRoomNotFoundError();
-		return room.postMessage(input.userName, input.text);
+		return room.postMessage(input.peerId as PeerId, input.text);
 	});

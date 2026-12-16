@@ -19,8 +19,9 @@ import { speechConfigFor } from './voice.js';
 
 const AGENT_EXPIRATION_MAX_SECONDS = 15;
 
-// Transcripts arrive on their own schedule: a player's last words can come just
-// after the agent starts to answer. Their message waits this long for them.
+// Transcripts arrive on their own schedule: a player's last words, or all of
+// them, can come just after the agent starts to answer. Their message waits this
+// long for them.
 const PLAYER_SPEECH_GRACE_MS = 800;
 
 // The agent counts as silent once its audio has run out for this long.
@@ -342,6 +343,9 @@ export class GeminiSession implements VoiceAgentSession {
 		}
 
 		if (content?.interrupted) {
+			// Cut short this soon, the answer keeps its question. What the player
+			// says from here on is the next one.
+			if (this.playerTextTimer) this.finishPlayerSpeech();
 			this.interrupted = true;
 			this.handleInterrupt();
 		}
@@ -397,7 +401,7 @@ export class GeminiSession implements VoiceAgentSession {
 	// The player's turn is over once the agent answers, give or take the last
 	// words of the transcript, which may come a moment later.
 	private finishPlayerSpeechSoon() {
-		if (!this.playerText.trim() || this.playerTextTimer) return;
+		if (this.playerTextTimer) return;
 		this.playerTextTimer = setTimeout(
 			() => this.finishPlayerSpeech(),
 			PLAYER_SPEECH_GRACE_MS,

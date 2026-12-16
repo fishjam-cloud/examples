@@ -49,9 +49,13 @@ const openSession = async () => {
 	const said: string[] = [];
 	const captions: string[] = [];
 	const answers: [string, string][] = [];
+	// The players' finished messages.
+	const heard: string[] = [];
 	session.registerAgentAudioCallback(() => {});
 	session.registerSpeechCallbacks({
-		onPlayerSpeech: () => {},
+		onPlayerSpeech: (text, final) => {
+			if (final) heard.push(text);
+		},
 		onAgentSpeech: (text, final) => {
 			if (final) said.push(text);
 			captions.push(final ? `${text} [final]` : text);
@@ -68,6 +72,7 @@ const openSession = async () => {
 		said,
 		captions,
 		answers,
+		heard,
 		onReadyForPlayerInput,
 		connections: () => connections,
 		connectionLost: () => {
@@ -276,5 +281,49 @@ describe('GeminiSession', () => {
 			['Was it night?', 'Yes.'],
 			['Was he alone?', 'No.'],
 		]);
+	});
+
+	test('a spoken question keeps its answer, however soon that is cut short', async () => {
+		const { hears, says, turnComplete, interrupted, answers, heard } =
+			await openSession();
+
+		hears('Was it night?');
+		says('Yes.', 1000);
+		pass(300);
+		interrupted();
+		turnComplete();
+		hears('Was he alone?');
+		says('No.', 1000);
+		turnComplete();
+		pass(1500);
+
+		assert.deepStrictEqual(answers, [
+			['Was it night?', 'Yes.…'],
+			['Was he alone?', 'No.'],
+		]);
+		assert.deepStrictEqual(heard, ['Was it night?', 'Was he alone?']);
+	});
+
+	test('so does one whose transcript comes after the answer has begun', async () => {
+		const { hears, says, turnComplete, interrupted, answers, heard } =
+			await openSession();
+
+		says('Yes.', 2000);
+		hears('Was it night?');
+		pass(1200);
+		// Talks over the answer, which is still being generated.
+		hears('Was he');
+		interrupted();
+		turnComplete();
+		hears(' alone?');
+		says('No.', 1000);
+		turnComplete();
+		pass(1500);
+
+		assert.deepStrictEqual(answers, [
+			['Was it night?', 'Yes.…'],
+			['Was he alone?', 'No.'],
+		]);
+		assert.deepStrictEqual(heard, ['Was it night?', 'Was he alone?']);
 	});
 });

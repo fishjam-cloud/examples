@@ -61,8 +61,9 @@ export class AudioStreamingOrchestrator {
 	private onAnswer: AnswerListener | undefined;
 	private vadTimeout: NodeJS.Timeout | null = null;
 
-	// Each player's latest audio, sent ahead of them when they are heard.
-	private preRoll = new Map<PeerId, Buffer[]>();
+	// Each player's latest audio, sent ahead of them when they are heard, and
+	// when the last of it came.
+	private preRoll = new Map<PeerId, { chunks: Buffer[]; lastAt: number }>();
 	// The player heard last: the words Gemini transcribes are theirs.
 	private lastSpeaker: PeerId | null = null;
 
@@ -77,7 +78,11 @@ export class AudioStreamingOrchestrator {
 	private thinkingTimer: NodeJS.Timeout | null = null;
 
 	// The utterances being captioned now: a player's and the Storyteller's.
-	private playerCaption: { id: string; name: string } | null = null;
+	private playerCaption: {
+		id: string;
+		name: string;
+		peerId: PeerId | null;
+	} | null = null;
 	private agentCaptionId: string | null = null;
 
 	constructor(
@@ -271,8 +276,15 @@ export class AudioStreamingOrchestrator {
 		this.sendToAgent(SILENCE);
 	}
 
+	// What a player said just before now. When their audio stopped for a while
+	// (a muted microphone), what came before the break is not part of it.
+	private recentAudio(peerId: PeerId): Buffer[] {
+		const kept = this.preRoll.get(peerId);
+		return kept && Date.now() - kept.lastAt <= PRE_ROLL_MS ? kept.chunks : [];
+	}
+
 	private remember(peerId: PeerId, audio: Buffer) {
-		const chunks = this.preRoll.get(peerId) ?? [];
+		const chunks = this.recentAudio(peerId);
 		chunks.push(audio);
 		let bytes = chunks.reduce((sum, chunk) => sum + chunk.length, 0);
 		while (
@@ -282,7 +294,7 @@ export class AudioStreamingOrchestrator {
 			bytes -= chunks[0].length;
 			chunks.shift();
 		}
-		this.preRoll.set(peerId, chunks);
+		this.preRoll.set(peerId, { chunks, lastAt: Date.now() });
 	}
 
 	private takeFloor(peerId: PeerId) {
@@ -291,9 +303,7 @@ export class AudioStreamingOrchestrator {
 		this.voiceStartedAt = null;
 
 		// What they said just before they were heard: the start of the question.
-		for (const chunk of this.preRoll.get(peerId) ?? []) {
-			this.sendToAgent(chunk);
-		}
+		for (const chunk of this.recentAudio(peerId)) this.sendToAgent(chunk);
 		this.preRoll.delete(peerId);
 
 		this.notifierService.emitLive(this.roomId, {
@@ -365,17 +375,17 @@ export class AudioStreamingOrchestrator {
 	private setupSpeechCaptions(): void {
 		this.voiceAgentSession.registerSpeechCallbacks({
 			onPlayerSpeech: (text, final) => {
-				// The words of one utterance keep the name of who began it.
-				const name =
-					(this.lastSpeaker && this.getPlayerName(this.lastSpeaker)) ??
-					'A player';
-				this.playerCaption ??= { id: randomUUID(), name };
+				// The words of one utterance stay with the player who began it.
+				const peerId = this.lastSpeaker;
+				const name = (peerId && this.getPlayerName(peerId)) ?? 'A player';
+				this.playerCaption ??= { id: randomUUID(), name, peerId };
 				const caption = this.playerCaption;
 
 				if (final) {
 					this.playerCaption = null;
 					this.notifierService.emitNotification(this.roomId, {
 						type: 'playerMessage',
+						peerId: caption.peerId,
 						name: caption.name,
 						text,
 						via: 'voice',
@@ -388,6 +398,7 @@ export class AudioStreamingOrchestrator {
 					type: 'caption',
 					id: caption.id,
 					speaker: 'player',
+					peerId: caption.peerId,
 					name: caption.name,
 					text,
 					timestamp: Date.now(),

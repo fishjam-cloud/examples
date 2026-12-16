@@ -104,74 +104,79 @@ const StorySelectionPanel: FC<StorySelectionPanelProps> = ({
 
 	return (
 		<Dialog open={isOpen} onOpenChange={onClose}>
-			<DialogContent className="flex max-h-[85dvh] max-w-2xl flex-col gap-3 p-5 sm:gap-4 sm:p-6 md:p-8">
-				<DialogHeader className="gap-1 pr-8">
-					<DialogTitle className="text-2xl sm:text-3xl">
+			<DialogContent className="flex max-h-[94dvh] max-w-2xl flex-col gap-3 p-5 sm:gap-4 sm:p-6 md:p-8 tall:max-h-[85dvh] tiny:gap-2 tiny:p-4">
+				<DialogHeader className="flex-none gap-1 pr-8">
+					<DialogTitle className="text-2xl sm:text-3xl tiny:text-xl">
 						{t.stories.title}
 					</DialogTitle>
-					<DialogDescription className="text-soft">
+					<DialogDescription className="text-soft tiny:sr-only">
 						{t.stories.description} {t.stories.told}
 					</DialogDescription>
 				</DialogHeader>
 
-				<div className="-mr-3 min-h-0 flex-1 overflow-y-auto pr-3">
-					<div className="grid grid-cols-1 gap-3 py-1 md:grid-cols-2">
-						{isLoadingStories ? (
-							<div className="col-span-full py-8 text-center text-muted-foreground">
-								{t.stories.loading}
-							</div>
-						) : (
-							stories.map((story) => (
-								<button
-									type="button"
-									key={story.id}
-									onClick={() => setSelectedStoryId(story.id)}
-									aria-pressed={selectedStoryId === story.id}
-									className={cn(
-										'rounded-2xl border p-3 text-left transition-all sm:p-4',
-										selectedStoryId === story.id
-											? 'border-lure bg-lure/10 shadow-[0_0_28px_-10px_var(--lure)]'
-											: 'border-glass-edge bg-fishjam-almost-black/30 hover:border-fishjam-blue-30/40 hover:bg-fishjam-blue-60/10',
-									)}
-								>
-									<h3
+				{/* In a tall window only the stories scroll. In a lower one that would
+				    leave them no room, so everything between the title and the buttons
+				    scrolls together. */}
+				<div className="-mr-3 flex min-h-0 flex-1 scroll-pb-32 flex-col gap-3 overflow-y-auto pr-3 sm:gap-4 md:scroll-pb-40 tall:contents tiny:scroll-pb-22">
+					<div className="flex-none tall:-mr-3 tall:min-h-0 tall:flex-1 tall:overflow-y-auto tall:pr-3">
+						<div className="grid grid-cols-1 gap-3 py-1 md:grid-cols-2">
+							{isLoadingStories ? (
+								<div className="col-span-full py-8 text-center text-muted-foreground">
+									{t.stories.loading}
+								</div>
+							) : (
+								stories.map((story) => (
+									<button
+										type="button"
+										key={story.id}
+										onClick={() => setSelectedStoryId(story.id)}
+										aria-pressed={selectedStoryId === story.id}
 										className={cn(
-											'font-display text-base sm:mb-1.5 sm:text-lg',
-											selectedStoryId === story.id && 'text-lure',
+											'rounded-2xl border p-3 text-left transition-all sm:p-4',
+											selectedStoryId === story.id
+												? 'border-lure bg-lure/10 shadow-[0_0_28px_-10px_var(--lure)]'
+												: 'border-glass-edge bg-fishjam-almost-black/30 hover:border-fishjam-blue-30/40 hover:bg-fishjam-blue-60/10',
 										)}
 									>
-										{story.title}
-									</h3>
-									{/* On a phone the title is enough: the mystery shows below. */}
-									<p className="line-clamp-2 text-sm text-soft max-sm:sr-only">
-										{story.front}
-									</p>
-								</button>
-							))
-						)}
+										<h3
+											className={cn(
+												'font-display text-base sm:mb-1.5 sm:text-lg',
+												selectedStoryId === story.id && 'text-lure',
+											)}
+										>
+											{story.title}
+										</h3>
+										{/* On a phone the title is enough: the mystery shows below. */}
+										<p className="line-clamp-2 text-sm text-soft max-sm:sr-only">
+											{story.front}
+										</p>
+									</button>
+								))
+							)}
+						</div>
 					</div>
+
+					{/* In view however far the list scrolls: outside it, or stuck to the bottom. */}
+					{selectedStory && (
+						<div className="sticky bottom-0 max-h-28 flex-none overflow-y-auto rounded-2xl border border-glass-edge bg-(--water-surface) p-3 shadow-[0_0_16px_8px_var(--water-deep)] sm:p-4 md:max-h-36 tall:static tall:bg-fishjam-blue-60/10 tall:shadow-none tiny:max-h-20 tiny:p-3">
+							<h4 className="mb-1.5 text-xs font-semibold tracking-[0.2em] text-lure uppercase">
+								{t.stories.mystery}
+							</h4>
+							<p className="text-fishjam-grey-30">{selectedStory.front}</p>
+							<p className="mt-1.5 font-display text-lure">
+								{selectedStory.question}
+							</p>
+						</div>
+					)}
+
+					<NarratorPicker
+						value={narrator}
+						onChange={setNarrator}
+						active={isOpen}
+					/>
 				</div>
 
-				{/* Outside the list, so it stays in view however far the list scrolls. */}
-				{selectedStory && (
-					<div className="max-h-28 flex-none overflow-y-auto rounded-2xl border border-glass-edge bg-fishjam-blue-60/10 p-3 sm:p-4 md:max-h-36">
-						<h4 className="mb-1.5 text-xs font-semibold tracking-[0.2em] text-lure uppercase">
-							{t.stories.mystery}
-						</h4>
-						<p className="text-fishjam-grey-30">{selectedStory.front}</p>
-						<p className="mt-1.5 font-display text-lure">
-							{selectedStory.question}
-						</p>
-					</div>
-				)}
-
-				<NarratorPicker
-					value={narrator}
-					onChange={setNarrator}
-					active={isOpen}
-				/>
-
-				<div className="flex justify-end gap-3 border-t border-glass-edge pt-4">
+				<div className="flex flex-none justify-end gap-3 border-t border-glass-edge pt-4 tiny:pt-2">
 					<Button
 						variant="outline"
 						className={waterButton}

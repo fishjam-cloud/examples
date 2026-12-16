@@ -58,6 +58,7 @@ const GameView: FC<GameViewProps> = ({ roomId }) => {
 					<StorytellerPanel
 						roomId={roomId}
 						userName={userName}
+						localPeerId={localPeer?.id}
 						agentStream={agentPeer?.tracks[0]?.stream}
 						volume={volume}
 						onVolumeChange={setVolume}
@@ -65,7 +66,7 @@ const GameView: FC<GameViewProps> = ({ roomId }) => {
 					/>
 					<EventNotifier
 						roomId={roomId}
-						userName={userName}
+						localPeerId={localPeer?.id}
 						className="h-[clamp(15rem,42dvh,24rem)] md:h-auto md:min-w-0 md:flex-1"
 					/>
 					<FactsPanel className="xl:w-72 2xl:w-80" />

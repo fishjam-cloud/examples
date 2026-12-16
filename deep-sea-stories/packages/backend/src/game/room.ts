@@ -14,7 +14,7 @@ import {
 import type { VoiceAgentApi } from '../agent/api.js';
 import { GeminiApi } from '../agent/gemini/api.js';
 import { FISHJAM_AGENT_OPTIONS, GEMINI_CLIENT_OPTIONS } from '../config.js';
-import { GameRoomFullError } from '../domain/errors.js';
+import { GameRoomFullError, PlayerNotFoundError } from '../domain/errors.js';
 import { AudioStreamingOrchestrator } from '../service/audio-streaming-orchestrator.js';
 import type { NotifierService } from '../service/notifier.js';
 import type { Story } from '../types.js';
@@ -122,12 +122,16 @@ export class GameRoom {
 	// A message typed in the Logbook. While a game runs and the Storyteller
 	// listens, it is a question for the Storyteller; otherwise (no game, or
 	// the Storyteller deafened) it is for the crew only.
-	postMessage(name: string, text: string) {
+	postMessage(peerId: PeerId, text: string) {
+		const name = this.getPlayerName(peerId);
+		if (name === undefined) throw new PlayerNotFoundError();
+
 		const session = this.gameSession;
 		const toStoryteller = session !== null && !session.isAiAgentMut();
 
 		this.notifierService.emitNotification(this.roomId, {
 			type: 'playerMessage',
+			peerId,
 			name,
 			text,
 			via: toStoryteller ? 'text' : 'crew',

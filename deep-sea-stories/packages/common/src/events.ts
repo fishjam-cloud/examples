@@ -46,6 +46,9 @@ export interface TranscriptionEvent extends BaseEvent {
 // ('text'), or typed while it was deafened, for the crew only ('crew').
 export interface PlayerMessageEvent extends BaseEvent {
 	type: 'playerMessage';
+	// Who it is from (null: a voice the room could not place). Names are only to
+	// be shown: two players can have the same one.
+	peerId: string | null;
 	name: string;
 	text: string;
 	via: 'voice' | 'text' | 'crew';
@@ -81,7 +84,8 @@ export interface CaptionEvent extends BaseEvent {
 	type: 'caption';
 	id: string;
 	speaker: 'storyteller' | 'player';
-	// The player's name, when a player speaks.
+	// The player, when a player speaks (see PlayerMessageEvent).
+	peerId?: string | null;
 	name?: string;
 	text: string;
 }

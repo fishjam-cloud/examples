@@ -15,6 +15,7 @@ import { AudioStreamingOrchestrator } from '../src/service/audio-streaming-orche
 import type { NotifierService } from '../src/service/notifier.js';
 
 const ala = 'ala' as PeerId;
+const ola = 'ola' as PeerId;
 
 // An orchestrator whose voice detector, agent and room are the test's own.
 const setUp = (t: { mock: typeof import('node:test').mock }) => {
@@ -53,9 +54,10 @@ const setUp = (t: { mock: typeof import('node:test').mock }) => {
 		() => 'Ala',
 	);
 	orchestrator.addPeer(ala);
+	orchestrator.addPeer(ola);
 
-	const says = (words: string, heard: boolean) =>
-		detectors[0].emit('data', {
+	const says = (words: string, heard: boolean, peer = ala) =>
+		detectors[peer === ala ? 0 : 1].emit('data', {
 			speech: { state: heard, end: heard, duration: 0 },
 			audioData: Buffer.from(words),
 		});
@@ -83,6 +85,20 @@ describe('AudioStreamingOrchestrator', () => {
 		says('was it night?', true);
 
 		assert.deepStrictEqual(sent, ['was it night?']);
+	});
+
+	test('what came before a break in the audio is not sent after it', (t) => {
+		t.mock.timers.enable({ apis: ['Date'] });
+		const { says, sent } = setUp(t as never);
+
+		says('was it ', true);
+		// Ola talks over Ala, and is not heard, then mutes the microphone.
+		says('an aside ', true, ola);
+		says('night?', false);
+		t.mock.timers.tick(60_000);
+		says('was he alone?', true, ola);
+
+		assert.deepStrictEqual(sent, ['was it ', 'night?', 'was he alone?']);
 	});
 
 	test('after the game the Storyteller is neither thinking nor speaking', async (t) => {

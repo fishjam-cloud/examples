@@ -21,6 +21,7 @@ import VolumeSlider from './VolumeSlider';
 type StorytellerPanelProps = {
 	roomId: string;
 	userName: string;
+	localPeerId?: string;
 	agentStream?: MediaStream | null;
 	volume: number;
 	onVolumeChange: (volume: number) => void;
@@ -34,6 +35,7 @@ type StorytellerPanelProps = {
 const StorytellerPanel: FC<StorytellerPanelProps> = ({
 	roomId,
 	userName,
+	localPeerId,
 	agentStream,
 	volume,
 	onVolumeChange,
@@ -98,9 +100,9 @@ const StorytellerPanel: FC<StorytellerPanelProps> = ({
 				: isAgentDeafened
 					? copy.status.deafened
 					: guess?.phase === 'guessing'
-						? guess.guesser === userName
+						? guess.peerId === localPeerId
 							? copy.status.youGuess
-							: copy.status.guessing(guess.guesser ?? t.common.aPlayer)
+							: copy.status.guessing(guess.name ?? t.common.aPlayer)
 						: guess?.phase === 'weighing'
 							? copy.status.weighing
 							: storyteller === 'thinking'

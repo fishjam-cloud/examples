@@ -11,6 +11,11 @@
 
 @source "inline:grid-cols-{1..4..1}";
 
+/* By the height of the window: room for a dialog whose parts scroll on their
+   own, and barely room for one at all (a phone on its side). */
+@custom-variant tall (@media (height >= 54rem));
+@custom-variant tiny (@media (height < 30rem));
+
 /* The game's own look, from Fishjam's palette: deep water, and one light in it,
    the yellow lure of an anglerfish. The lure is every strong light on the page:
    the main buttons, the voice of whoever is speaking, the Storyteller. */
