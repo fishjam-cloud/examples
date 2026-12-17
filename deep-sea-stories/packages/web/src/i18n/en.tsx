@@ -173,6 +173,7 @@ export const en = {
 		weighing: 'The Storyteller is weighing the guess…',
 		crewOnly: 'crew only',
 		typed: 'Typed',
+		typedMessages: "The crew's typed messages",
 		verdicts: {
 			yes: 'yes',
 			no: 'no',
@@ -191,6 +192,7 @@ export const en = {
 		),
 		guessInWriting: 'Guess in writing',
 		guessPrefix: "I'm guessing now: ",
+		tooLongToGuess: 'Too long for a guess: shorten your message first',
 		tabs: { log: 'Logbook', facts: 'Facts' },
 		facts: {
 			title: 'Facts',

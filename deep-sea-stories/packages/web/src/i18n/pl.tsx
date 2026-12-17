@@ -182,6 +182,7 @@ export const pl: Messages = {
 		weighing: 'Narrator ocenia próbę…',
 		crewOnly: 'tylko załoga',
 		typed: 'Napisane',
+		typedMessages: 'Wiadomości napisane przez załogę',
 		verdicts: {
 			yes: 'tak',
 			no: 'nie',
@@ -199,6 +200,7 @@ export const pl: Messages = {
 		),
 		guessInWriting: 'Zgadnij na piśmie',
 		guessPrefix: 'Zgaduję: ',
+		tooLongToGuess: 'Za długie na próbę: najpierw skróć wiadomość',
 		tabs: { log: 'Dziennik', facts: 'Fakty' },
 		facts: {
 			title: 'Fakty',

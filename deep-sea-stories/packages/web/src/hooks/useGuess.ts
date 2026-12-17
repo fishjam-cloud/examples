@@ -38,10 +38,11 @@ export const useGuess = (): Guess | null => {
 		last?.type === 'playerMessage' && isGuess(last.text) ? last : undefined;
 	const weighingUntil = asked ? asked.timestamp + WEIGHING_MAX_MS : 0;
 
-	// Stop weighing a guess that was never answered.
+	// Stop weighing a guess that was never answered: at once, when it comes
+	// again after a reconnect and its time is up already.
 	useEffect(() => {
-		const left = weighingUntil - Date.now();
-		if (left <= 0) return;
+		if (!weighingUntil) return;
+		const left = Math.max(weighingUntil - Date.now(), 0);
 		const timer = setTimeout(() => setNow(Date.now()), left);
 		return () => clearTimeout(timer);
 	}, [weighingUntil]);

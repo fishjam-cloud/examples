@@ -184,7 +184,7 @@ const Message: FC<MessageProps> = ({
 				</div>
 				<p
 					className={cn(
-						'break-words',
+						'wrap-anywhere',
 						live ? 'live-caret text-fishjam-grey-30' : 'text-foreground',
 					)}
 				>
@@ -251,6 +251,36 @@ const ViaNote: FC<{ via: 'voice' | 'text' | 'crew' }> = ({ via }) => {
 	) : null;
 };
 
+// Read out by a screen reader as they come: the messages other players type.
+// The rest of the conversation is heard. Only the new ones: not those from
+// before the page opened.
+const TypedMessages: FC<{ events: RoomEvent[]; localPeerId?: string }> = ({
+	events,
+	localPeerId,
+}) => {
+	const { t } = useI18n();
+	const [openedAt] = useState(Date.now);
+
+	const messages = events.flatMap((event) =>
+		event.type === 'playerMessage' &&
+		event.via !== 'voice' &&
+		event.peerId !== localPeerId &&
+		event.timestamp > openedAt
+			? [event]
+			: [],
+	);
+
+	return (
+		<div role="log" aria-label={t.logbook.typedMessages} className="sr-only">
+			{messages.slice(-3).map((message) => (
+				<p key={`${message.timestamp}-${message.peerId}`}>
+					{message.name}: {message.text}
+				</p>
+			))}
+		</div>
+	);
+};
+
 // The Logbook: the whole conversation with the Storyteller, live (what each
 // player says, its answers in step with its voice) and the game around it.
 // Above it, pinned, the mystery and the question to answer, with how to
@@ -307,12 +337,19 @@ const EventNotifier: FC<EventNotifierProps> = ({
 		(storyteller === 'thinking' || isWeighing);
 	const toStoryteller = isGameActive && !isAgentDeafened;
 
-	// Puts "I'm guessing now: " in the box, to type the rest.
+	// Puts "I'm guessing now: " in the box, to type the rest. What is written
+	// there already stays as it is when the two do not fit in one message.
 	const guessInWriting = () => {
-		const prefix = copy.guessPrefix;
-		setDraft((text) => (isGuess(text) ? text : `${prefix}${text.trimStart()}`));
 		const input = inputRef.current;
 		input?.focus();
+		if (isGuess(draft)) return;
+
+		const text = `${copy.guessPrefix}${draft.trimStart()}`;
+		if (text.length > MESSAGE_MAX_LENGTH) {
+			toast(copy.tooLongToGuess, CircleX);
+			return;
+		}
+		setDraft(text);
 		requestAnimationFrame(() =>
 			input?.setSelectionRange(input.value.length, input.value.length),
 		);
@@ -580,6 +617,8 @@ const EventNotifier: FC<EventNotifierProps> = ({
 					</div>
 				)}
 			</ScrollArea>
+
+			<TypedMessages events={events} localPeerId={localPeerId} />
 
 			{tab === 'facts' && (
 				<FactsList
