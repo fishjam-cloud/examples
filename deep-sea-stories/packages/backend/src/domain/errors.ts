@@ -18,3 +18,17 @@ export class GameRoomFullError extends DomainError {
 		this.name = 'GameRoomFullError';
 	}
 }
+
+export class PlayerNotFoundError extends DomainError {
+	constructor() {
+		super('PLAYER_NOT_FOUND', 'This player is not in the room.', 404);
+		this.name = 'PlayerNotFoundError';
+	}
+}
+
+export class GameRoomNotFoundError extends DomainError {
+	constructor() {
+		super('GAME_ROOM_NOT_FOUND', 'This game room does not exist.', 404);
+		this.name = 'GameRoomNotFoundError';
+	}
+}

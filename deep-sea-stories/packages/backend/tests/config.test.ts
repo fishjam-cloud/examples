@@ -1,8 +1,12 @@
 import assert from 'node:assert';
 import { describe, test } from 'node:test';
+import { LANGUAGES, type Language, NARRATORS } from '@deep-sea-stories/common';
 import {
-	AGENT_INSTRUCTIONS_TEMPLATE,
+	AGENT_INSTRUCTIONS_TEMPLATES,
 	configSchema,
+	NARRATOR_SAMPLE_LINES,
+	NARRATOR_VOICES,
+	STORIES,
 	stories,
 } from '../src/config.js';
 
@@ -31,27 +35,60 @@ describe('Configuration', () => {
 				`Story ${index} front should not be empty`,
 			);
 			assert(story.back.length > 0, `Story ${index} back should not be empty`);
+			assert(
+				typeof story.question === 'string' && story.question.trim().length > 0,
+				`Story ${story.id} (${story.language}) should ask a question`,
+			);
 		});
 	});
 
-	test('AGENT_INSTRUCTIONS_TEMPLATE should be loaded and contain placeholders', () => {
-		assert(
-			typeof AGENT_INSTRUCTIONS_TEMPLATE === 'string',
-			'Instructions template should be a string',
-		);
-		assert(
-			AGENT_INSTRUCTIONS_TEMPLATE.length > 0,
-			'Instructions template should not be empty',
-		);
+	test('every language has the same stories, by id', () => {
+		const ids = (language: Language) =>
+			STORIES[language].map((story) => story.id).join(',');
+		for (const language of LANGUAGES) {
+			assert(STORIES[language].length > 0, `No stories in ${language}`);
+			assert.strictEqual(ids(language), ids('en'), `Stories in ${language}`);
+			for (const story of STORIES[language]) {
+				assert.strictEqual(story.language, language);
+			}
+		}
+	});
 
-		assert(
-			AGENT_INSTRUCTIONS_TEMPLATE.includes('{{ FRONT }}'),
-			'Template should contain {{ FRONT }} placeholder',
-		);
-		assert(
-			AGENT_INSTRUCTIONS_TEMPLATE.includes('{{ BACK }}'),
-			'Template should contain {{ BACK }} placeholder',
-		);
+	test('every narrator has a voice and a manner in every language', () => {
+		for (const narrator of NARRATORS) {
+			assert(NARRATOR_VOICES[narrator].voiceName.length > 0, narrator);
+			for (const language of LANGUAGES) {
+				assert(
+					NARRATOR_VOICES[narrator].style[language].length > 0,
+					`${narrator} in ${language}`,
+				);
+				assert(NARRATOR_SAMPLE_LINES[language].length > 0, language);
+			}
+		}
+	});
+
+	test('the instructions templates should be loaded and contain placeholders', () => {
+		for (const language of LANGUAGES) {
+			const template = AGENT_INSTRUCTIONS_TEMPLATES[language];
+			assert(
+				typeof template === 'string',
+				'Instructions template should be a string',
+			);
+			assert(template.length > 0, 'Instructions template should not be empty');
+
+			assert(
+				template.includes('{{ FRONT }}'),
+				`Template (${language}) should contain {{ FRONT }} placeholder`,
+			);
+			assert(
+				template.includes('{{ BACK }}'),
+				`Template (${language}) should contain {{ BACK }} placeholder`,
+			);
+			assert(
+				template.includes('{{ QUESTION }}'),
+				`Template (${language}) should contain {{ QUESTION }} placeholder`,
+			);
+		}
 	});
 
 	test('configSchema should validate required environment variables', () => {
