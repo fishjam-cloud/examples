@@ -304,7 +304,7 @@ export class GeminiSession implements VoiceAgentSession {
 
 			await new Promise((resolve) => setTimeout(resolve, 500));
 			// The game may have ended meanwhile.
-			if (this.closing) return;
+if (this.closing || this.ending) return;
 
 			await this.open();
 
