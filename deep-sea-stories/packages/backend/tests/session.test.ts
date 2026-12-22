@@ -21,16 +21,23 @@ const story: Story = {
 const openSession = async () => {
 	let params: LiveConnectParameters | undefined;
 	let connections = 0;
+	let closed = 0;
+	// What the next connection waits for, when a test holds it back.
+	let held: Promise<void> | undefined;
+	// The text the session sends to Gemini.
+	const sent: string[] = [];
 	const genai = {
 		live: {
 			connect: async (given: LiveConnectParameters) => {
 				params = given;
 				connections++;
+				await held;
 				return {
-					sendClientContent: () => {},
+					sendClientContent: (content: { turns: { text: string }[] }) =>
+						sent.push(content.turns[0].text),
 					sendRealtimeInput: () => {},
 					sendToolResponse: () => {},
-					close: () => {},
+					close: () => closed++,
 				};
 			},
 		},
@@ -74,7 +81,17 @@ const openSession = async () => {
 		answers,
 		heard,
 		onReadyForPlayerInput,
+		sent,
 		connections: () => connections,
+		closed: () => closed,
+		// The next connection is not made until the returned function is called.
+		holdConnection: () => {
+			let release = () => {};
+			held = new Promise((resolve) => {
+				release = resolve;
+			});
+			return release;
+		},
 		connectionLost: () => {
 			send({ sessionResumptionUpdate: { newHandle: 'handle' } });
 			params?.callbacks.onclose?.({ code: 1011, reason: '' } as CloseEvent);
@@ -90,6 +107,9 @@ const openSession = async () => {
 		interrupted: () => send({ serverContent: { interrupted: true } }),
 	};
 };
+
+// Lets what waits for a connection go on.
+const settle = () => new Promise((resolve) => setImmediate(resolve));
 
 // Time passes in the steps of the session's own clock.
 const pass = (ms: number) => {
@@ -137,8 +157,6 @@ describe('GeminiSession', () => {
 	});
 
 	test('a lost connection is opened again, unless the game has ended', async () => {
-		const settle = () => new Promise((resolve) => setImmediate(resolve));
-
 		const lost = await openSession();
 		lost.connectionLost();
 		pass(500);
@@ -151,6 +169,39 @@ describe('GeminiSession', () => {
 		pass(500);
 		await settle();
 		assert.strictEqual(ended.connections(), 1);
+	});
+
+	test('a connection made after the game has ended is closed at once', async () => {
+		const { session, connectionLost, holdConnection, connections, closed } =
+			await openSession();
+
+		const connect = holdConnection();
+		connectionLost();
+		pass(500);
+		await settle();
+		// The game ends while the new connection is being made.
+		await session.close(false);
+		connect();
+		await settle();
+
+		assert.strictEqual(connections(), 2);
+		assert.strictEqual(closed(), 2);
+	});
+
+	test('a question typed while the connection is lost is asked when it is back', async () => {
+		const { session, connectionLost, sent, says, turnComplete, answers } =
+			await openSession();
+
+		connectionLost();
+		session.ask('Ala', 'Was it night?');
+		pass(500);
+		await settle();
+		assert.deepStrictEqual(sent.slice(-2), ['continue', 'Ala: Was it night?']);
+
+		says('Yes.', 1000);
+		turnComplete();
+		pass(1500);
+		assert.deepStrictEqual(answers, [['Was it night?', 'Yes.']]);
 	});
 
 	test('an answer cut short ends at the words that were played', async () => {
@@ -202,6 +253,20 @@ describe('GeminiSession', () => {
 		]);
 	});
 
+	test('what comes once the game is ending is not played, and not shown', async () => {
+		const { session, says, turnComplete, said } = await openSession();
+
+		says('Correct. He was the keeper.', 2000);
+		pass(500);
+		const closed = session.close(true);
+		says(' Thank you for playing.', 1000);
+		turnComplete();
+		pass(5000);
+		await closed;
+
+		assert.deepStrictEqual(said, ['Correct. He was the keeper.']);
+	});
+
 	test('so do the words heard before the game was cancelled', async () => {
 		const { session, says, said } = await openSession();
 
@@ -249,6 +314,22 @@ describe('GeminiSession', () => {
 		pass(1000);
 
 		assert.deepStrictEqual(captions, ['Yes. [final]']);
+	});
+
+	test('a sentence too long for its audio is left out, whatever came before it', async () => {
+		const { says, turnComplete, captions } = await openSession();
+
+		// With no full stop to cut it at.
+		says('They have solved it since he was the keeper of the lighthouse', 600);
+		turnComplete();
+		pass(1000);
+		assert.deepStrictEqual(captions, []);
+
+		says('Yes.', 600);
+		says(' They have solved it since he was the keeper of the lighthouse', 0);
+		turnComplete();
+		pass(1000);
+		assert.deepStrictEqual(captions, ['Yes.', 'Yes. [final]']);
 	});
 
 	test('a caption comes when its words are played', async () => {

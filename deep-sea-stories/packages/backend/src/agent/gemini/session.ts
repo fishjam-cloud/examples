@@ -41,7 +41,8 @@ const spokenPart = (text: string, audioMs: number) => {
 	let rest = lastLine(text);
 	while (rest.length > limit) {
 		const sentence = /^.*?[.!?]["”]?\s*/.exec(rest);
-		if (!sentence || sentence[0].length >= rest.length) break;
+		// A single sentence the audio could not hold was not spoken either.
+		if (!sentence || sentence[0].length >= rest.length) return '';
 		rest = rest.slice(sentence[0].length);
 	}
 	return rest.trim();
@@ -107,6 +108,8 @@ export class GeminiSession implements VoiceAgentSession {
 	// The players' words since the agent last answered.
 	private playerText = '';
 	private playerTextTimer: NodeJS.Timeout | null = null;
+	// Questions typed while the connection was lost, for when it is back.
+	private unasked: [name: string, question: string][] = [];
 	// Questions the agent has not begun to answer.
 	private waiting: string[] = [];
 	// Words waiting for their audio to play.
@@ -133,7 +136,11 @@ export class GeminiSession implements VoiceAgentSession {
 	}
 
 	ask(name: string, question: string) {
-		if (this.ending || !this.session) return;
+		if (this.ending) return;
+		if (!this.session) {
+			if (this.reconnecting) this.unasked.push([name, question]);
+			return;
+		}
 		this.waiting.push(question);
 		this.session.sendClientContent({
 			turns: [{ text: `${name}: ${question}` }],
@@ -239,7 +246,14 @@ export class GeminiSession implements VoiceAgentSession {
 			},
 		};
 
-		this.session = await this.genai.live.connect(params);
+		const session = await this.genai.live.connect(params);
+		// The game may have ended while the connection was being made.
+		if (this.closing) {
+			session.close();
+			this.opening = false;
+			return;
+		}
+		this.session = session;
 
 		if (shouldRequestIntro) {
 			this.awaitingInitialGreeting = true;
@@ -307,14 +321,20 @@ export class GeminiSession implements VoiceAgentSession {
 			if (this.closing || this.ending) return;
 
 			await this.open();
+			// Or while the connection was being made.
+			if (!this.session) return;
 
 			this.sendContinuationPrompt();
+			for (const [name, question] of this.unasked.splice(0)) {
+				this.ask(name, question);
+			}
 
 			console.log('Session reconnected successfully');
 		} catch (err) {
 			console.error('Failed to reconnect:', err);
 		} finally {
 			this.reconnecting = false;
+			this.unasked = [];
 		}
 	}
 
@@ -436,7 +456,8 @@ export class GeminiSession implements VoiceAgentSession {
 
 	private onAgentWords(text: string) {
 		const answer = this.answer;
-		if (!answer) return;
+		// What comes while the game is closing is not played: no words for it.
+		if (!answer || this.closing) return;
 		answer.text = join(answer.text, text);
 		answer.uncaptionedFrom = answer.audioMs;
 		this.captionSpokenWords(answer);
@@ -470,9 +491,12 @@ export class GeminiSession implements VoiceAgentSession {
 				answer.text.slice(0, answer.text.length - text.length),
 			);
 		}
-		if (!text) return;
-		answer.whole = text;
-		this.whenPlayed(() => this.answerPlayed(answer, text));
+		if (text) answer.whole = text;
+		this.whenPlayed(() => {
+			// With nothing left of its last line, it ends at the caption it had.
+			const caption = this.playing?.answer === answer ? this.playing.text : '';
+			if (text || caption) this.answerPlayed(answer, text || caption);
+		});
 	}
 
 	private answerPlayed(answer: Answer, text: string) {
@@ -527,10 +551,11 @@ export class GeminiSession implements VoiceAgentSession {
 	}
 
 	private handleAgentAudio(audio: Buffer) {
-		const ms = this.outputAudioLengthMs(audio);
-		if (this.answer) this.answer.audioMs += ms;
+		// Audio that is not played does not count as spoken.
 		if (this.closing || !this.onAgentAudio) return;
 
+		const ms = this.outputAudioLengthMs(audio);
+		if (this.answer) this.answer.audioMs += ms;
 		this.onAgentAudio(audio);
 		this.talkingTimeLeft += ms;
 		if (this.answer) this.captionSpokenWords(this.answer);
