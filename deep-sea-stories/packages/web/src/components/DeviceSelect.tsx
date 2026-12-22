@@ -1,5 +1,6 @@
 import type { DeviceItem } from '@fishjam-cloud/react-client';
 import type { FC, PropsWithChildren } from 'react';
+import { useI18n } from '@/contexts/Language';
 
 import { Label } from './ui/label';
 import {
@@ -24,6 +25,7 @@ export const DeviceSelect: FC<PropsWithChildren<DeviceSelectProps>> = ({
 	defaultDevice,
 	children,
 }) => {
+	const { t } = useI18n();
 	const filteredDevices = devices.filter(
 		(device, idx) =>
 			device.deviceId &&
@@ -31,7 +33,7 @@ export const DeviceSelect: FC<PropsWithChildren<DeviceSelectProps>> = ({
 	);
 
 	if (!filteredDevices.length) {
-		return <Label>No devices found, check browser permissions.</Label>;
+		return <Label>{t.join.noDevices}</Label>;
 	}
 
 	return (

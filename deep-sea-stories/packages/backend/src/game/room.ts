@@ -1,5 +1,7 @@
 import {
+	DEFAULT_NARRATOR,
 	GAME_TIME_LIMIT_SECONDS,
+	type Narrator,
 	ROOM_PLAYERS_LIMIT,
 } from '@deep-sea-stories/common';
 import {
@@ -11,15 +13,18 @@ import {
 } from '@fishjam-cloud/js-server-sdk';
 import type { VoiceAgentApi } from '../agent/api.js';
 import { GeminiApi } from '../agent/gemini/api.js';
-import { CONFIG, FISHJAM_AGENT_OPTIONS } from '../config.js';
+import { FISHJAM_AGENT_OPTIONS, GEMINI_CLIENT_OPTIONS } from '../config.js';
+import { GameRoomFullError, PlayerNotFoundError } from '../domain/errors.js';
 import { AudioStreamingOrchestrator } from '../service/audio-streaming-orchestrator.js';
 import type { NotifierService } from '../service/notifier.js';
 import type { Story } from '../types.js';
+import { FactLog } from './facts.js';
 import { GameSession } from './session.js';
-import { GameRoomFullError } from '../domain/errors.js';
 
 type Player = {
 	name: string;
+	// What the player joined with, known to no one else.
+	token: string;
 };
 
 export class GameRoom {
@@ -27,9 +32,11 @@ export class GameRoom {
 	private notifierService: NotifierService;
 	private roomId: RoomId;
 	private story?: Story;
+	private narrator: Narrator = DEFAULT_NARRATOR;
 	private players: Map<PeerId, Player>;
 	private gameStarted: boolean = false;
 	private gameSession: GameSession | null = null;
+	private factLog: FactLog | null = null;
 	private voiceAgentApi: VoiceAgentApi;
 	private gameTimeoutId: NodeJS.Timeout | null = null;
 
@@ -44,20 +51,16 @@ export class GameRoom {
 		this.story = undefined;
 		this.players = new Map();
 
-		this.voiceAgentApi = new GeminiApi({
-			apiKey: CONFIG.GEMINI_API_KEY,
-			vertexai: CONFIG.GOOGLE_GENAI_USE_VERTEXAI,
-			project: CONFIG.GOOGLE_CLOUD_PROJECT,
-			location: CONFIG.GOOGLE_CLOUD_LOCATION,
-		});
+		this.voiceAgentApi = new GeminiApi(GEMINI_CLIENT_OPTIONS);
 	}
 
 	getStory(): Story | undefined {
 		return this.story;
 	}
 
-	setStory(story: Story | undefined) {
+	setStory(story: Story | undefined, narrator: Narrator = DEFAULT_NARRATOR) {
 		this.story = story;
+		this.narrator = narrator;
 	}
 
 	getGameSession() {
@@ -73,7 +76,7 @@ export class GameRoom {
 			this.roomId,
 		);
 
-		this.players.set(peer.id, { name });
+		this.players.set(peer.id, { name, token: peerToken });
 
 		this.connectPlayer(peer.id);
 
@@ -118,6 +121,32 @@ export class GameRoom {
 		return this.players.get(peerId)?.name;
 	}
 
+	// A message typed in the Logbook. While a game runs and the Storyteller
+	// listens, it is a question for the Storyteller; otherwise (no game, or
+	// the Storyteller deafened) it is for the crew only.
+	postMessage(peerToken: string, text: string) {
+		const writer = [...this.players].find(
+			([, player]) => player.token === peerToken,
+		);
+		if (!writer) throw new PlayerNotFoundError();
+		const [peerId, { name }] = writer;
+
+		const session = this.gameSession;
+		const toStoryteller = session !== null && !session.isAiAgentMut();
+
+		this.notifierService.emitNotification(this.roomId, {
+			type: 'playerMessage',
+			peerId,
+			name,
+			text,
+			via: toStoryteller ? 'text' : 'crew',
+			timestamp: Date.now(),
+		});
+		if (toStoryteller) session.askStoryteller(name, text);
+
+		return { toStoryteller };
+	}
+
 	async startGame() {
 		if (!this.story) {
 			console.warn(
@@ -136,15 +165,9 @@ export class GameRoom {
 
 		const voiceAgentSession = await this.voiceAgentApi.createAgentSession({
 			story: this.story,
+			narrator: this.narrator,
 			onEndGame: () => this.stopGame(true),
 			gameTimeLimitSeconds: GAME_TIME_LIMIT_SECONDS,
-			onTranscription: (transcription) => {
-				this.notifierService.emitNotification(this.roomId, {
-					type: 'transcription',
-					text: transcription,
-					timestamp: Date.now(),
-				});
-			},
 			onReadyForPlayerInput: () => {
 				this.gameSession?.setAiAgentMuted(false);
 			},
@@ -153,11 +176,26 @@ export class GameRoom {
 		const { agent: fishjamAgent, agentId: fishjamAgentId } =
 			await this.createFishjamAgent();
 
+		const factLog = new FactLog(
+			this.story,
+			this.voiceAgentApi.createFactWriter(),
+			(fact, verdict) =>
+				this.notifierService.emitNotification(this.roomId, {
+					type: 'factLearned',
+					fact,
+					verdict,
+					timestamp: Date.now(),
+				}),
+		);
+		this.factLog = factLog;
+
 		const audioOrchestrator = new AudioStreamingOrchestrator(
 			voiceAgentSession,
 			fishjamAgent,
 			this.notifierService,
 			this.roomId,
+			(peerId) => this.getPlayerName(peerId),
+			(asked, answer) => factLog.answered(asked, answer),
 		);
 
 		this.gameSession = new GameSession(
@@ -204,6 +242,8 @@ export class GameRoom {
 
 		const gameSession = this.gameSession;
 		this.gameSession = null;
+		this.factLog?.close();
+		this.factLog = null;
 
 		console.log('Stopping game room %s', this.roomId);
 		if (this.gameTimeoutId) {

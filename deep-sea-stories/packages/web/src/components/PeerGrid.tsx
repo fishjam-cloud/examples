@@ -1,22 +1,16 @@
-import type { AgentEvent } from '@deep-sea-stories/common';
 import {
 	useCamera,
 	useMicrophone,
 	type usePeers,
 } from '@fishjam-cloud/react-client';
 import type { FC } from 'react';
-import { useAgentEvents } from '@/hooks/useAgentEvents';
+import { useI18n } from '@/contexts/Language';
+import { useLive } from '@/contexts/RoomEvents';
 import { cn } from '@/lib/utils';
 import InviteTile from './InviteTile';
 import { LocalPeerOverlay } from './LocalPeerOverlay';
 import { PeerTile } from './PeerTile';
 import { RemotePeerOverlay } from './RemotePeerOverlay';
-
-const getCurrentSpeaker = (events: AgentEvent[]): string | undefined | null => {
-	const lastVAD = events.findLast((event) => event.type === 'VAD');
-
-	return lastVAD?.peerId;
-};
 
 type PeerGridProps = {
 	roomId: string;
@@ -33,11 +27,12 @@ const PeerGrid: FC<PeerGridProps> = ({
 	displayedPeers,
 	className,
 }) => {
+	const { t } = useI18n();
 	const { isMicrophoneMuted, toggleMicrophoneMute } = useMicrophone();
 	const { isCameraOn, toggleCamera } = useCamera();
 
-	const events = useAgentEvents(roomId);
-	const currentSpeaker = getCurrentSpeaker(events);
+	// The ring marks the player the Storyteller is hearing.
+	const { floorPeerId: currentSpeaker } = useLive();
 
 	const isAlone = displayedPeers.length === 0;
 	const tiles = 1 + Math.max(displayedPeers.length, 1);
@@ -45,7 +40,7 @@ const PeerGrid: FC<PeerGridProps> = ({
 
 	return (
 		<section
-			aria-label="Players"
+			aria-label={t.room.players}
 			className={cn(
 				'grid grid-cols-2 gap-2 md:gap-3 lg:flex lg:justify-center',
 				tiles > 2 ? 'grid-rows-2' : 'grid-rows-1',
@@ -53,7 +48,7 @@ const PeerGrid: FC<PeerGridProps> = ({
 			)}
 		>
 			<PeerTile
-				name="You"
+				name={t.common.you}
 				className={tile}
 				stream={localPeer?.cameraTrack?.stream}
 				videoPaused={localPeer?.cameraTrack?.metadata?.paused}
