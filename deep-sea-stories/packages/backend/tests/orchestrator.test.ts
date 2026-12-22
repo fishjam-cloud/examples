@@ -157,6 +157,24 @@ describe('AudioStreamingOrchestrator', () => {
 		]);
 	});
 
+	test('a question asked while the Storyteller thinks gets its own time', (t) => {
+		t.mock.timers.enable({ apis: ['setTimeout', 'Date'] });
+		const { orchestrator, live } = setUp(t as never);
+		const states = () =>
+			live.flatMap((event) =>
+				event.type === 'storytellerState' ? [event.state] : [],
+			);
+
+		orchestrator.askStoryteller('Ala', 'Was it night?');
+		t.mock.timers.tick(4000);
+		orchestrator.askStoryteller('Ola', 'Was he alone?');
+		t.mock.timers.tick(4000);
+		assert.deepStrictEqual(states(), ['thinking']);
+
+		t.mock.timers.tick(1000);
+		assert.deepStrictEqual(states(), ['thinking', 'listening']);
+	});
+
 	test('after the game the Storyteller is neither thinking nor speaking', async (t) => {
 		const { orchestrator, live, speech } = setUp(t as never);
 

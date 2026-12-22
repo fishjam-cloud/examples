@@ -368,6 +368,8 @@ export class AudioStreamingOrchestrator {
 	private startThinking() {
 		if (this.state === 'speaking') return;
 		this.setState('thinking');
+		// A question that comes while it thinks gets the whole time again.
+		if (this.thinkingTimer) clearTimeout(this.thinkingTimer);
 		this.thinkingTimer = setTimeout(() => {
 			this.thinkingTimer = null;
 			if (this.state === 'thinking') this.setState('listening');
